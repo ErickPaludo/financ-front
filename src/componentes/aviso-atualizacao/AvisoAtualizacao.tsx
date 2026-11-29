@@ -25,6 +25,8 @@ function AvisoAtualizacao() {
     >
       <Alert
         severity="info"
+        // fica fora do LayoutPrincipal (vale também no login), sem o tema do modo: o filled é igual nos dois
+        variant="filled"
         onClose={fechar}
         action={
           <>

@@ -6,6 +6,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
+import { GlobalStyles } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
 
 import Conecta from "../../services/api/apiConnect";
@@ -102,6 +103,8 @@ const LayoutPrincipal: React.FC = () => {
 
   return (
     <ThemeProvider theme={temaModo}>
+      {/* pop-ups (Dialog, Menu, Popover) abrem no body, fora do <main>: sem isso ficavam sem as --fnc-* */}
+      <GlobalStyles styles={{ body: variaveisTelas(coresPagina) }} />
       <div className="layout-principal">
         {erroMsg && (
           <MsgBox

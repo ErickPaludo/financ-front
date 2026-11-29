@@ -41,6 +41,8 @@ export const criarTema = (modo: ModoCor) => {
     typography: { fontFamily: '"Inter", sans-serif' },
     shape: { borderRadius: 14 },
     components: {
+      // no escuro o MUI clareia o Paper conforme a elevação: Dialog, Menu e Popover saíam num cinza fora da paleta
+      MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
       MuiButton: {
         styleOverrides: {
           root: {

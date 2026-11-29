@@ -34,6 +34,7 @@ import PainelMembros from "../painel-membros/PainelMembros";
 import PainelUsuario from "../painel-usuario/PainelUsuario";
 import PainelConvites from "../painel-convites/PainelConvites";
 import PainelNovidades from "../painel-novidades/PainelNovidades";
+import SimuladorJuros from "../painel-juros/SimuladorJuros";
 import PainelLateral from "../painel-lateral/PainelLateral";
 import { iniciais } from "../../utils/formatacao";
 import { useUltimaConta } from "../../hooks/useUltimaConta";
@@ -65,7 +66,7 @@ type Item = {
 };
 
 // Subpainéis que abrem ao lado da barra (um por vez, no mesmo PainelLateral).
-type Painel = "membros" | "convites" | "usuario" | "novidades";
+type Painel = "membros" | "convites" | "usuario" | "novidades" | "juros";
 type ConfigPainel = {
   rotulo: string; // nome do painel para leitores de tela
   Conteudo: React.FC<{ onClose: () => void }>;
@@ -80,6 +81,12 @@ const PAINEIS: Record<Painel, ConfigPainel> = {
   },
   convites: { rotulo: "Convites", Conteudo: PainelConvites, daConta: false },
   novidades: { rotulo: "Novidades", Conteudo: PainelNovidades, daConta: false },
+  juros: {
+    rotulo: "Juros compostos",
+    Conteudo: SimuladorJuros,
+    daConta: false,
+    largura: 920,
+  },
   usuario: {
     rotulo: "Opções do usuário",
     Conteudo: PainelUsuario,
@@ -458,6 +465,15 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
             setMobileAberto(false);
           },
           { selecionado: calculadoraAberta },
+        )}
+        {botao(
+          "Juros compostos",
+          "trending_up",
+          () => {
+            alternarPainel("juros");
+            setMobileAberto(false);
+          },
+          { selecionado: painelVisivel === "juros" },
         )}
 
         {/* fora das telas da conta: atalho para voltar à última conta aberta */}

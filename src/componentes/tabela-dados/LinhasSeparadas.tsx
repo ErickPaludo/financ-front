@@ -34,6 +34,7 @@ type PropLinhasSeparadas<T> = {
   ordenacao: Ordenacao;
   ordenacaoPadrao: Ordenacao; // "Redefinir ordenação" volta para ela
   setOrdenacao: (ordenacao: Ordenacao) => void;
+  direcaoInicial: "asc" | "desc"; // direção ao escolher uma coluna nova
   // seleção já resolvida pelo TabelaDados (só as linhas da tela)
   selecao?: {
     marcadas: Key[];
@@ -57,6 +58,7 @@ function LinhasSeparadas<T extends object>({
   ordenacao,
   ordenacaoPadrao,
   setOrdenacao,
+  direcaoInicial,
   selecao,
 }: PropLinhasSeparadas<T>) {
   // cada célula do card: uma coluna ou as colunas do mesmo grupo, empilhadas
@@ -137,10 +139,10 @@ function LinhasSeparadas<T extends object>({
               selected={ativa}
               onClick={() => {
                 // na coluna já escolhida, inverte a direção
+                const inverter = { asc: "desc", desc: "asc" } as const;
                 setOrdenacao({
                   chave: coluna.chave,
-                  direcao:
-                    ativa && ordenacao!.direcao === "asc" ? "desc" : "asc",
+                  direcao: ativa ? inverter[ordenacao!.direcao] : direcaoInicial,
                 });
                 setAncora(null);
               }}

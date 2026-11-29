@@ -5,6 +5,7 @@ import { TIPO_MOVIMENTACAO } from "../../models/movimentacoes/GetMovimentacoes";
 import { ContaContext } from "../../contexts/ContaContext";
 import { useBuscaApi } from "../../hooks/useBuscaApi";
 import TabelaDados, { type ColunaTabela } from "../tabela-dados/TabelaDados";
+import { ESTILOS_TABELA_TEMA } from "../../estilos";
 import { CabecalhoPainel, EstadoLista } from "../painel-lateral/PainelLateral";
 import FormularioAgendada from "./FormularioAgendada";
 import { formatarMoeda } from "../../utils/formatacao";
@@ -41,32 +42,6 @@ const COLUNAS: ColunaTabela<LinhaAgendada>[] = [
   { titulo: "Fim", chave: "dataFim" },
 ];
 
-// TabelaDados com as cores do tema MUI (o painel fica fora da área central, sem as variáveis --fnc-*)
-const ESTILOS_TABELA = {
-  barra: { color: "text.secondary" },
-  container: {
-    // o cabeçalho fixo continua visível: a tabela rola, não o painel
-    maxHeight: "calc(100dvh - 190px)",
-    bgcolor: "background.paper",
-    border: 1,
-    borderColor: "divider",
-    borderRadius: 2,
-  },
-  tabela: {
-    "& .MuiTableCell-root": {
-      color: "text.primary",
-      borderColor: "divider",
-    },
-    "& .MuiTableCell-alignRight": { textAlign: "right" },
-    "& .MuiTableHead-root .MuiTableCell-root": {
-      bgcolor: "background.default",
-      color: "text.secondary",
-    },
-    "& .MuiTableBody-root .MuiTableRow-hover:hover": {
-      bgcolor: "action.hover",
-    },
-  },
-};
 
 // Conteúdo do painel lateral (largo) de movimentações agendadas da conta.
 // Clicar numa linha edita; "Nova agendada" cadastra (formulário na gaveta da direita).
@@ -114,7 +89,7 @@ const PainelAgendadas: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           colunas={COLUNAS}
           mensagemVazia="Nenhuma movimentação agendada."
           onClicarLinha={({ agendada }) => setGaveta({ aberta: true, agendada })}
-          estilos={ESTILOS_TABELA}
+          estilos={ESTILOS_TABELA_TEMA}
           barra={
             <Button
               variant="contained"

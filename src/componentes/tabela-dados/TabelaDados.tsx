@@ -81,6 +81,9 @@ type PropTabelaDados<T> = {
   ordenacaoPadrao?: Ordenacao;
   // mostra o botão que alterna entre a tabela e as linhas separadas (LinhasSeparadas)
   permitirLinhas?: boolean;
+  soLinhas?: boolean; // sempre em linhas separadas, sem o botão de alternar
+  // direção ao escolher uma coluna nova no "Ordenar por" das linhas separadas
+  direcaoInicial?: "asc" | "desc";
   // botões extras da tela, no mesmo grupo dos ícones da tabela (não se separam ao quebrar a linha)
   acoes?: ReactNode;
   selecao?: SelecaoTabela;
@@ -102,6 +105,8 @@ function TabelaDados<T extends object>({
   estilos,
   ordenacaoPadrao = null,
   permitirLinhas = false,
+  soLinhas = false,
+  direcaoInicial = "asc",
   acoes,
   selecao,
 }: PropTabelaDados<T>) {
@@ -162,7 +167,7 @@ function TabelaDados<T extends object>({
   const alterado = JSON.stringify(prefs) !== salvas;
   // com a barra superior (celular) a tabela não cabe: força as linhas separadas (sem mudar a preferência)
   const telaEstreita = useMediaQuery(CONSULTA_CELULAR);
-  const emLinhas = permitirLinhas && (telaEstreita || linhasLigadas);
+  const emLinhas = soLinhas || (permitirLinhas && (telaEstreita || linhasLigadas));
 
   // o formato é gravado assim que muda (não espera o "Salvar" das colunas)
   const alternarLinhas = () => {
@@ -250,7 +255,7 @@ function TabelaDados<T extends object>({
           sx={{ flexWrap: "wrap", justifyContent: "flex-end", minWidth: 0 }}
         >
           {acoes}
-          {permitirLinhas && !telaEstreita && (
+          {permitirLinhas && !soLinhas && !telaEstreita && (
             <Tooltip
               title={emLinhas ? "Ver como tabela" : "Ver em linhas separadas"}
             >
@@ -377,6 +382,7 @@ function TabelaDados<T extends object>({
           ordenacao={prefs.ordenacao}
           ordenacaoPadrao={ordenacaoPadrao}
           setOrdenacao={(ordenacao) => setPrefs({ ...prefs, ordenacao })}
+          direcaoInicial={direcaoInicial}
           selecao={
             selecao && {
               marcadas,
