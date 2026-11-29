@@ -1,4 +1,5 @@
 import { useContext, useState, type ReactNode } from "react";
+import dayjs from "dayjs";
 import {
   Alert,
   Box,
@@ -22,6 +23,13 @@ import { useExperimentais } from "../../hooks/useExperimentais";
 import CampoTexto from "../../props/campo-texto/CampoTexto";
 import { validarConfirmacaoSenha } from "../../props/campo-texto/validacoes";
 import { iniciais } from "../../utils/formatacao";
+import { baixarArquivo } from "../../utils/download";
+import {
+  gravacoesDaImportacao,
+  lerArquivo,
+  montarArquivo,
+  quantidadeCenarios,
+} from "./arquivoCenarios";
 import { CabecalhoPainel } from "../painel-lateral/PainelLateral";
 import TituloSecao from "../titulo-secao/TituloSecao";
 
@@ -36,7 +44,7 @@ const validarSenhaNova = (senha: string) =>
       : null;
 
 // opção expandida (uma por vez); novas opções entram aqui e num tópico abaixo
-type Opcao = "senha";
+type Opcao = "senha" | "cenarios";
 
 // Conteúdo do painel lateral de opções do usuário logado, separadas por tópico.
 // Ao fechar o painel o conteúdo desmonta: opções recolhidas e campos de senha vazios.
@@ -44,6 +52,7 @@ const PainelUsuario: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { user } = useContext(AuthContext);
   const nome = user?.nomeCompleto || "Usuário";
   const [expandida, setExpandida] = useState<Opcao | null>(null);
+  const { ativas: experimentais } = useExperimentais();
   const alternar = (opcao: Opcao) =>
     setExpandida((atual) => (atual === opcao ? null : opcao));
 
@@ -74,6 +83,17 @@ const PainelUsuario: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
         <Topico titulo="Experimental">
           <OpcaoExperimentais />
+          {experimentais && (
+            <OpcaoExpansivel
+              icone="import_export"
+              titulo="Exportar e importar cenários"
+              descricao="Cenários de Juros compostos e do Dashboard, num arquivo JSON"
+              expandida={expandida === "cenarios"}
+              onAlternar={() => alternar("cenarios")}
+            >
+              <ArquivoCenarios />
+            </OpcaoExpansivel>
+          )}
         </Topico>
       </Box>
     </>
@@ -175,7 +195,7 @@ const OpcaoExperimentais: React.FC = () => {
       </ListItemIcon>
       <ListItemText
         primary="Funções experimentais"
-        secondary="Importar CSV e exportar em CSV ou PDF. Podem mudar ou ter erros"
+        secondary="Importar CSV, exportar em CSV ou PDF e exportar e importar cenários. Podem mudar ou ter erros"
         slotProps={{
           primary: { sx: { fontSize: 14, fontWeight: 600 } },
           secondary: { sx: { fontSize: 12, color: barra.apoio } },
@@ -190,6 +210,102 @@ const OpcaoExperimentais: React.FC = () => {
         sx={{ pointerEvents: "none" }}
       />
     </ListItemButton>
+  );
+};
+
+// Lê os pares chave/valor do localStorage (bloqueado: nada)
+const lerStorage = () => {
+  const salvos: Record<string, string | null> = {};
+  try {
+    for (const chave of Object.keys(localStorage))
+      salvos[chave] = localStorage.getItem(chave);
+  } catch {
+    // aba anônima com storage bloqueado
+  }
+  return salvos;
+};
+
+// Exportar os cenários salvos num JSON e importar de volta (junta aos atuais; mesmo nome substitui).
+const ArquivoCenarios: React.FC = () => {
+  const [resultado, setResultado] = useState<{
+    tipo: "success" | "error" | "info";
+    texto: string;
+  } | null>(null);
+
+  const exportar = () => {
+    const arquivo = montarArquivo(lerStorage());
+    const total = quantidadeCenarios(arquivo);
+    if (!total)
+      return setResultado({
+        tipo: "info",
+        texto: "Nenhum cenário salvo para exportar.",
+      });
+    baixarArquivo(
+      new Blob([JSON.stringify(arquivo, null, 2)], {
+        type: "application/json",
+      }),
+      `cenarios financ ${dayjs().format("YYYY-MM-DD")}.json`,
+    );
+    setResultado({
+      tipo: "success",
+      texto: `${total} ${total === 1 ? "cenário exportado" : "cenários exportados"}.`,
+    });
+  };
+
+  const importar = async (arquivo: File | undefined) => {
+    if (!arquivo) return;
+    const lido = lerArquivo(await arquivo.text());
+    if (typeof lido === "string")
+      return setResultado({ tipo: "error", texto: lido });
+    const total = quantidadeCenarios(lido);
+    if (!total)
+      return setResultado({
+        tipo: "info",
+        texto: "O arquivo não tem nenhum cenário válido.",
+      });
+    try {
+      for (const [chave, valor] of gravacoesDaImportacao(lido, lerStorage()))
+        localStorage.setItem(chave, valor);
+    } catch {
+      return setResultado({
+        tipo: "error",
+        texto:
+          "Não foi possível salvar no navegador (armazenamento bloqueado ou cheio).",
+      });
+    }
+    setResultado({
+      tipo: "success",
+      texto: `${total} ${total === 1 ? "cenário importado" : "cenários importados"}. Os de mesmo nome foram substituídos. Os do Dashboard aparecem ao abrir a conta deles.`,
+    });
+  };
+
+  return (
+    <Stack spacing={1.5}>
+      <Button
+        variant="contained"
+        startIcon={<Icon>download</Icon>}
+        onClick={exportar}
+      >
+        Exportar cenários
+      </Button>
+      <Button
+        component="label"
+        variant="outlined"
+        startIcon={<Icon>upload_file</Icon>}
+      >
+        Importar cenários
+        <input
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(e) => {
+            importar(e.target.files?.[0]);
+            e.target.value = ""; // escolher o mesmo arquivo de novo também dispara
+          }}
+        />
+      </Button>
+      {resultado && <Alert severity={resultado.tipo}>{resultado.texto}</Alert>}
+    </Stack>
   );
 };
 
