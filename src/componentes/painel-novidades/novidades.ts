@@ -8,6 +8,34 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "1.0.6-alpha",
+    data: "29/11/2026",
+    grupos: [
+      {
+        titulo: "Novidades",
+        icone: "auto_awesome",
+        itens: [
+          "Juros compostos: o item Juros compostos do menu abre um simulador. Preencha valor inicial, aporte mensal, taxa (ao mês ou ao ano) e período, e veja o total investido, os juros e a evolução em tabela ou gráfico. O botão de banco usa o saldo de uma das suas contas.",
+          "Juros compostos: salve a simulação como cenário, com um nome, e abra de novo quando quiser. Dá para salvar como novo, renomear e excluir.",
+          "Dashboard: salve os filtros como cenário, no botão de marcador ao lado de Filtros, e aplique depois pelo seletor Cenário. Período de atalho, como Este mês, acompanha a data de hoje.",
+          "Dashboard: no card Entradas e saídas, os cards Entradas, Saídas, Sobra e Saldo da conta mostram os valores do período. Clique num deles para mostrar ou esconder aquela linha; dá para combinar como quiser.",
+          "Dashboard: escolha o tipo de curva do gráfico Entradas e saídas: Linear, Degrau ou Suavizada. As linhas ficaram mais grossas, sem os pontinhos, e o zero fica destacado.",
+          "Os cards, gráficos, listas e linhas das tabelas surgem um a um ao carregar.",
+          "Os painéis ao lado do menu ficam com o fundo levemente transparente, e o fundo das telas fica mais desfocado.",
+        ],
+      },
+      {
+        titulo: "Correções",
+        icone: "build",
+        itens: [
+          "Janelas, menus e avisos agora seguem o modo claro ou escuro; antes, no escuro, alguns saíam num cinza fora das cores do app.",
+          "Sair da conta e Excluir cenário agora confirmam com Sim e Não, como as outras confirmações.",
+          "Dashboard: com o filtro de Tipo em Entrada ou Saída, o gráfico Entradas e saídas não fica mais vazio.",
+        ],
+      },
+    ],
+  },
+  {
     versao: "1.0.5-alpha",
     data: "27/11/2026",
     grupos: [

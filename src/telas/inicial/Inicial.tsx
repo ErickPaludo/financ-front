@@ -63,7 +63,7 @@ export const Inicial: React.FC = () => {
               onAlternarOcultar={alternarOcultos}
             />
 
-            <div className="grid-contas">
+            <div className="grid-contas surgir-filhos">
               {contas.map((conta) => (
                 <div
                   key={conta.idConta}

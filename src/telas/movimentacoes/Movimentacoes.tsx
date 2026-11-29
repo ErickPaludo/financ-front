@@ -470,7 +470,7 @@ const Movimentacoes: React.FC = () => {
             </Stack>
           </Stack>
 
-          <Box sx={gradeTopo}>
+          <Box sx={gradeTopo} className="surgir-filhos">
             <CardResumo
               destaque
               rotulo="Saldo atual"
@@ -537,7 +537,7 @@ const Movimentacoes: React.FC = () => {
           </Box>
 
           {mostraDetalhes && (
-            <Box sx={gradeCards}>
+            <Box sx={gradeCards} className="surgir-filhos">
               <CardDetalhe
                 ocultos={ocultos}
                 rotulo="Geral período"

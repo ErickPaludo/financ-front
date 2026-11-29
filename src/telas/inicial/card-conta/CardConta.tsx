@@ -4,13 +4,7 @@ import { PROPS_ALCA } from "../../../hooks/useOrdemArrastavel";
 import {
   Alert,
   Box,
-  Button,
   Card,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Divider,
   Icon,
   IconButton,
@@ -40,6 +34,7 @@ import {
   iniciais,
 } from "../../../utils/formatacao";
 import { corParaTextoBranco } from "../../../utils/corCategoria";
+import MsgBox from "../../../props/msg-box/MsgBox";
 import { PERMISSAO } from "../../../utils/permissao";
 
 type PropBloco = {
@@ -332,36 +327,18 @@ const CardConta: React.FC<PropCardConta> = ({
                   <ListItemText>Sair da conta</ListItemText>
                 </MenuItem>
               </Menu>
-              <Dialog
-                open={confirmarSaida}
-                onClose={() => setConfirmarSaida(false)}
-                aria-labelledby={`sair-conta-${conta.idConta}`}
-              >
-                <DialogTitle id={`sair-conta-${conta.idConta}`}>
-                  Sair da conta
-                </DialogTitle>
-                <DialogContent>
-                  <DialogContentText>
-                    Deseja realmente sair da conta "{conta.titulo}"? Você
-                    perderá o acesso a ela até receber um novo convite.
-                  </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                  <Button onClick={() => setConfirmarSaida(false)}>
-                    Cancelar
-                  </Button>
-                  <Button
-                    variant="contained"
-                    color="error"
-                    onClick={() => {
-                      setConfirmarSaida(false);
+              {confirmarSaida && (
+                <MsgBox
+                  tipo="pergunta"
+                  titulo="Sair da conta"
+                  descricao={`Deseja realmente sair da conta "${conta.titulo}"? Você perderá o acesso a ela até receber um novo convite.`}
+                  aoResponder={(sim) => {
+                    setConfirmarSaida(false);
+                    if (sim)
                       executar(sairDaConta, "Não foi possível sair da conta.");
-                    }}
-                  >
-                    Sair
-                  </Button>
-                </DialogActions>
-              </Dialog>
+                  }}
+                />
+              )}
               <Snackbar
                 open={Boolean(erro)}
                 autoHideDuration={5000}

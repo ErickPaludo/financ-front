@@ -456,7 +456,8 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
         {botao("Convites", "mail", () => alternarPainel("convites"), {
           selecionado: painel === "convites",
         })}
-        {/* no celular a gaveta do menu fecha, senão cobriria a calculadora */}
+       {titulo("Utilitarios")}
+         {/* no celular a gaveta do menu fecha, senão cobriria a calculadora */}
         {botao(
           "Calculadora",
           "calculate",
@@ -466,6 +467,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           },
           { selecionado: calculadoraAberta },
         )}
+
         {botao(
           "Juros compostos",
           "trending_up",
@@ -475,7 +477,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           },
           { selecionado: painelVisivel === "juros" },
         )}
-
+        
         {/* fora das telas da conta: atalho para voltar à última conta aberta */}
         {ultimaConta && !naConta && (
           <>

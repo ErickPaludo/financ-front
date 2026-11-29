@@ -60,3 +60,54 @@ body {
     content: none;
   }
 }
+
+/* Itens de uma lista/grade surgem um a um ao montar (pedido do usuário): opacidade 0 → 1, 80ms a mais
+   por posição até o 10º. Só a opacidade (barato, sem recalcular layout). "backwards" deixa invisível só
+   durante o atraso: depois a animação não prende a opacidade (ex.: .conta-arrastando). */
+.surgir-filhos > * {
+  animation: surgir 0.4s ease-out backwards;
+}
+.surgir-filhos > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.surgir-filhos > :nth-child(3) {
+  animation-delay: 160ms;
+}
+.surgir-filhos > :nth-child(4) {
+  animation-delay: 240ms;
+}
+.surgir-filhos > :nth-child(5) {
+  animation-delay: 320ms;
+}
+.surgir-filhos > :nth-child(6) {
+  animation-delay: 400ms;
+}
+.surgir-filhos > :nth-child(7) {
+  animation-delay: 480ms;
+}
+.surgir-filhos > :nth-child(8) {
+  animation-delay: 560ms;
+}
+.surgir-filhos > :nth-child(9) {
+  animation-delay: 640ms;
+}
+.surgir-filhos > :nth-child(10) {
+  animation-delay: 720ms;
+}
+.surgir-filhos > :nth-child(n + 11) {
+  animation-delay: 800ms;
+}
+/* tabelas longas: animar centenas de linhas juntas pesaria à toa; as de baixo nem estão na tela */
+.surgir-filhos > :nth-child(n + 31) {
+  animation: none;
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .surgir-filhos > * {
+    animation: none;
+  }
+}

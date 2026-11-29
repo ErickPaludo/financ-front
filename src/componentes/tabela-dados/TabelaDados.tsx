@@ -500,7 +500,7 @@ function TabelaDados<T extends object>({
                 })}
               </TableRow>
             </TableHead>
-            <TableBody>
+            <TableBody className="surgir-filhos">
               {!carregando &&
                 linhasOrdenadas.map((linha, indice) => (
                   <TableRow

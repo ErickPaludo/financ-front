@@ -87,6 +87,7 @@ const ResumoContas: React.FC<PropResumoContas> = ({
 
       {conteudo && (
         <Box
+          className="surgir-filhos"
           sx={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",

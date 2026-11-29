@@ -17,10 +17,7 @@ import {
   Typography,
 } from "@mui/material";
 
-import type {
-  Categoria,
-  Movimentacao,
-} from "../../../models/movimentacoes/GetMovimentacoes";
+import type { Movimentacao } from "../../../models/movimentacoes/GetMovimentacoes";
 import {
   alterarCategorias,
   alterarDataMovimentacao,
@@ -32,10 +29,9 @@ import {
 } from "../../../services/movimentacoes/movimentacaoService";
 import InputCheckBox from "../../../props/input-check-box/InputCheckBox";
 import CampoDataHora from "../../../props/campo-data-hora/CampoDataHora";
-import CheckBoxList from "../../../props/check-box-list/CheckBoxList";
+import SeletorCategorias from "../../../props/seletor-categorias/SeletorCategorias";
 import InputSelect from "../../../props/input-select/InputSelect";
 import InputPrice from "../../../props/input-price/InputPrice";
-import { useCategorias } from "../../../hooks/useCategorias";
 import {
   categoriasResultantes,
   OPCOES_MODO_CATEGORIAS,
@@ -106,25 +102,6 @@ const TEXTOS: Record<
     feitas: "alteradas",
     falhou: "alterada",
   },
-};
-
-// componente à parte: só busca as categorias da conta quando a ação é esta
-const EscolhaCategorias: React.FC<{
-  idConta: number;
-  escolhidas: number[];
-  setEscolhidas: (ids: number[]) => void;
-}> = ({ idConta, escolhidas, setEscolhidas }) => {
-  const { categorias } = useCategorias(idConta);
-  return (
-    <CheckBoxList<Categoria>
-      itens={categorias}
-      chaveId="idCategoria"
-      chaveTexto="nome"
-      selecionados={escolhidas}
-      setSelecionados={setEscolhidas}
-      rotulo="Categorias"
-    />
-  );
 };
 
 type Falha = { mov: Movimentacao; motivo: string };
@@ -336,10 +313,11 @@ const AcaoEmMassa: React.FC<PropAcaoEmMassa> = ({
                   valor={modo}
                   setValor={(valor) => setModo(valor as ModoCategorias)}
                 />
-                <EscolhaCategorias
+                {/* componente à parte: só busca as categorias da conta quando a ação é esta */}
+                <SeletorCategorias
                   idConta={movimentacoes[0].idConta}
-                  escolhidas={escolhidas}
-                  setEscolhidas={setEscolhidas}
+                  selecionadas={escolhidas}
+                  setSelecionadas={setEscolhidas}
                 />
                 {modo === "substituir" && escolhidas.length === 0 && (
                   <Alert severity="warning">

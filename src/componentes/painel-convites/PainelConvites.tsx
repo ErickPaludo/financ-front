@@ -154,7 +154,7 @@ const PainelConvites: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           }
         />
 
-        <List disablePadding>
+        <List disablePadding className="surgir-filhos">
           {lista.map((item) => (
             <ItemConvite
               key={item.convite.idConvite}

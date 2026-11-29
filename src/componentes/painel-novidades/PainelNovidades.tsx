@@ -18,7 +18,10 @@ const PainelNovidades: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         onClose={onClose}
       />
 
-      <Box sx={{ flex: 1, overflowY: "auto", px: 1, py: 1.5 }}>
+      <Box
+        className="surgir-filhos"
+        sx={{ flex: 1, overflowY: "auto", px: 1, py: 1.5 }}
+      >
         {NOVIDADES.map((novidade) => (
           <Box component="section" key={novidade.versao} sx={{ mb: 2 }}>
             <Typography

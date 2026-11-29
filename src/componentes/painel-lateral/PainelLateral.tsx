@@ -52,7 +52,8 @@ const PainelLateral: React.FC<PropPainelLateral> = ({
           role: "dialog",
           "aria-label": rotulo,
           // Esc fecha, como nas gavetas
-          onKeyDown: (e: React.KeyboardEvent) => e.key === "Escape" && onClose(),
+          onKeyDown: (e: React.KeyboardEvent) =>
+            e.key === "Escape" && onClose(),
           sx: {
             left: deslocamento,
             width: {
@@ -60,7 +61,8 @@ const PainelLateral: React.FC<PropPainelLateral> = ({
               sm: `min(${largura}px, calc(100vw - ${deslocamento}px))`,
             },
             zIndex: (t) => t.zIndex.drawer,
-            bgcolor: barra.fundo,
+            // fundo a 95% (pedido do usuário); texto e campos continuam opacos
+            bgcolor: `color-mix(in srgb, ${barra.fundo} 95%, transparent)`,
             backgroundImage: "none",
             color: barra.titulo,
             borderRight: `1px solid ${barra.contorno}`,
@@ -184,7 +186,9 @@ export const EstadoLista: React.FC<PropEstadoLista> = ({
       ) : (
         vazio &&
         !erro && (
-          <Stack sx={{ alignItems: "center", gap: 1, p: 3, color: barra.apoio }}>
+          <Stack
+            sx={{ alignItems: "center", gap: 1, p: 3, color: barra.apoio }}
+          >
             <Icon sx={{ fontSize: 36 }}>{icone}</Icon>
             <Typography sx={{ fontSize: 13 }}>{mensagem}</Typography>
           </Stack>
@@ -195,11 +199,15 @@ export const EstadoLista: React.FC<PropEstadoLista> = ({
 };
 
 // Ícone pequeno + texto nas linhas dos painéis ("★ Mestre", "⏱ até 16/11/2026").
-export const DetalhePainel: React.FC<{ icone: string; children: ReactNode }> = ({
-  icone,
-  children,
-}) => (
-  <Stack component="span" direction="row" sx={{ alignItems: "center", gap: 0.5 }}>
+export const DetalhePainel: React.FC<{
+  icone: string;
+  children: ReactNode;
+}> = ({ icone, children }) => (
+  <Stack
+    component="span"
+    direction="row"
+    sx={{ alignItems: "center", gap: 0.5 }}
+  >
     <Icon sx={{ fontSize: 14 }} aria-hidden>
       {icone}
     </Icon>

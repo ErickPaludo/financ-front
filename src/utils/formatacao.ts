@@ -9,6 +9,16 @@ const moedaBRL = new Intl.NumberFormat("pt-BR", {
 // mostra "-R$ 0,00". O "|| 0" troca o -0 por 0.
 export const emCentavos = (valor: number) => Math.round(valor * 100) / 100 || 0;
 
+const moedaCompacta = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+// eixos dos gráficos: "R$ 1,2 mil"
+export const formatarMoedaCompacta = (valor: number) => moedaCompacta.format(valor);
+
 // sem valor (dados ainda não carregados) mostra R$ 0,00
 export const formatarMoeda = (valor = 0) => moedaBRL.format(emCentavos(valor));
 

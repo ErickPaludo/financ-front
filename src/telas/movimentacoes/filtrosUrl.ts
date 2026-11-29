@@ -6,7 +6,6 @@ import {
   paraIsoUtc,
   periodoDoMes,
 } from "../../utils/formatacao.ts";
-import type { Movimentacao } from "../../models/movimentacoes/GetMovimentacoes";
 import { foraDosLimites, passaDoMaximo } from "./filtro-periodo/periodo.ts";
 
 export const STATUS = ["todas", "pendente", "concluido"] as const;
@@ -70,30 +69,6 @@ export function lerFiltros(
     status: lerOpcao(parametros.get("status"), STATUS),
     tipo: lerOpcao(parametros.get("tipo"), TIPOS),
   };
-}
-
-// A movimentação apareceria na tabela com estes filtros? (usado para incluir uma recém-cadastrada sem
-// buscar de novo na API). Mesmas regras da busca: período, tipo, status e categorias (0 = sem categoria).
-export function passaNosFiltros(
-  mov: Movimentacao,
-  filtros: FiltrosMovimentacao,
-) {
-  const data = dataHoraLocal(mov.dthrMovimentacao);
-  if (data < filtros.inicio || data > filtros.fim) return false;
-  if (
-    filtros.tipo !== "todas" &&
-    mov.tipo !== (filtros.tipo === "entrada" ? 0 : 1)
-  )
-    return false;
-  if (
-    filtros.status !== "todas" &&
-    mov.concluido !== (filtros.status === "concluido")
-  )
-    return false;
-  if (!filtros.categorias.length) return true;
-  return mov.categorias.length
-    ? mov.categorias.some((c) => filtros.categorias.includes(c.idCategoria))
-    : filtros.categorias.includes(0);
 }
 
 export function paraParametros(

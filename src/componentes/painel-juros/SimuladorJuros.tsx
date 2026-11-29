@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
   DialogTitle,
   Grid,
   Icon,
@@ -21,7 +20,6 @@ import {
   Select,
   Snackbar,
   Stack,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
@@ -48,7 +46,12 @@ import { useBuscaApi } from "../../hooks/useBuscaApi";
 import type { ContaResponse } from "../../models/contas-usuarios/GetContasBancarias";
 import CampoTexto from "../../props/campo-texto/CampoTexto";
 import InputPrice from "../../props/input-price/InputPrice";
-import { formatarMoeda, normalizarNome } from "../../utils/formatacao";
+import MsgBox from "../../props/msg-box/MsgBox";
+import {
+  formatarMoeda,
+  formatarMoedaCompacta,
+  normalizarNome,
+} from "../../utils/formatacao";
 import TabelaDados, { type ColunaTabela } from "../tabela-dados/TabelaDados";
 import {
   CHAVE_CENARIOS,
@@ -90,12 +93,6 @@ const NOME_UNIDADE: Record<UnidadePeriodo, string> = {
 const moeda = (chave: keyof LinhaEvolucao) => (linha: LinhaEvolucao) =>
   formatarMoeda(linha[chave]);
 
-const moedaCompacta = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
 const percentual = new Intl.NumberFormat("pt-BR", {
   style: "percent",
   maximumFractionDigits: 1,
@@ -255,7 +252,7 @@ const GraficoJuros: React.FC<{
       valueFormatter: formatador,
     }));
   const eixoY = [
-    { valueFormatter: (v: number) => moedaCompacta.format(v), width: 72 },
+    { valueFormatter: (v: number) => formatarMoedaCompacta(v), width: 72 },
   ];
 
   return (
@@ -961,18 +958,18 @@ const ConteudoJuros: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           {modoNome === "renomear" ? "Renomear cenário" : "Salvar cenário"}
         </DialogTitle>
         <DialogContent>
-          <TextField
+          <CampoTexto
             autoFocus
-            fullWidth
             margin="dense"
             label="Nome do cenário"
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
+            valor={nome}
+            setValor={setNome}
             onKeyDown={(e) => e.key === "Enter" && confirmarNome()}
-            error={nomeDuplicado}
-            helperText={
-              nomeDuplicado ? "Já existe um cenário com esse nome." : " "
+            validar={() =>
+              nomeDuplicado ? "Já existe um cenário com esse nome." : null
             }
+            mostrarErro
+            helperText=" "
             slotProps={{ htmlInput: { maxLength: 60 } }}
           />
         </DialogContent>
@@ -988,25 +985,14 @@ const ConteudoJuros: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </DialogActions>
       </Dialog>
 
-      <Dialog
-        open={confirmarExclusao}
-        onClose={() => setConfirmarExclusao(false)}
-        maxWidth="xs"
-      >
-        <DialogTitle>Excluir cenário?</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            O cenário <strong>{cenario?.nome}</strong> será excluído. Essa ação
-            não pode ser desfeita.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirmarExclusao(false)}>Cancelar</Button>
-          <Button color="error" variant="contained" onClick={excluir}>
-            Excluir
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {confirmarExclusao && (
+        <MsgBox
+          tipo="pergunta"
+          titulo="Excluir cenário?"
+          descricao={`O cenário "${cenario?.nome}" será excluído. Essa ação não pode ser desfeita.`}
+          aoResponder={(sim) => (sim ? excluir() : setConfirmarExclusao(false))}
+        />
+      )}
 
       <Snackbar
         open={aviso != null}

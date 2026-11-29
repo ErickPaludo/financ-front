@@ -177,7 +177,11 @@ function LinhasSeparadas<T extends object>({
         </MenuItem>
       </Menu>
 
-      <Stack spacing={1} sx={{ minHeight: 0, overflow: "auto" }}>
+      <Stack
+        spacing={1}
+        className="surgir-filhos"
+        sx={{ minHeight: 0, overflow: "auto" }}
+      >
         {carregando
           ? aviso(
               <CircularProgress

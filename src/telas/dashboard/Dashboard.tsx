@@ -19,7 +19,8 @@ import {
   useTheme,
 } from "@mui/material";
 import { BarChart } from "@mui/x-charts/BarChart";
-import { LineChart } from "@mui/x-charts/LineChart";
+import { LineChart, lineClasses } from "@mui/x-charts/LineChart";
+import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { PieChart, pieClasses } from "@mui/x-charts/PieChart";
 import { ptBRLocaleText } from "@mui/x-charts/locales";
 
@@ -27,7 +28,7 @@ import { AuthContext } from "../../contexts/AuthContext";
 import { ContaContext } from "../../contexts/ContaContext";
 import { PROPS_ALCA, useOrdemArrastavel } from "../../hooks/useOrdemArrastavel";
 import { useOrdemSalva } from "../../hooks/useOrdemSalva";
-import { useFlagSalva } from "../../hooks/useFlagSalva";
+import { useFlagSalva, useOpcaoSalva } from "../../hooks/useFlagSalva";
 import { CoresClaro, CoresEscuro } from "../../cores";
 import { estiloBotaoSecundario } from "../../estilos";
 import {
@@ -40,7 +41,11 @@ import BotaoOcultarValores from "../../componentes/botao-ocultar-valores/BotaoOc
 import { useBuscaApi } from "../../hooks/useBuscaApi";
 import { useCategorias } from "../../hooks/useCategorias";
 import { useValoresOcultos } from "../../hooks/useValoresOcultos";
-import { emCentavos, exibirMoeda } from "../../utils/formatacao";
+import {
+  emCentavos,
+  exibirMoeda,
+  formatarMoedaCompacta,
+} from "../../utils/formatacao";
 import FiltrosConta from "../movimentacoes/filtros/FiltrosConta";
 import {
   paraParametros,
@@ -48,23 +53,20 @@ import {
   type FiltrosMovimentacao,
 } from "../movimentacoes/filtrosUrl";
 import { useFiltrosUrl } from "../movimentacoes/useFiltrosUrl";
+import CenariosDashboard from "./cenarios-dashboard/CenariosDashboard";
+import { filtrosDoCenario } from "./cenariosDashboard";
 import { useSaldosNoPeriodo } from "./useSaldosNoPeriodo";
 import {
   agruparCategoriasPorPeriodo,
   agruparPorCategoria,
   agruparPorPeriodo,
   limitesDosPontos,
+  saldosSemEscondidas,
   semCategoriasIgnoradas,
 } from "./agrupamento";
 import "../movimentacoes/Movimentacoes.css";
 
 // marcas do eixo curtas ("R$ 1,2 mil"): o valor exato fica no tooltip
-const moedaCompacta = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
 
 // Cores das séries em hex, não var(--fnc-tx-*): o tooltip fica no body, fora do <main> que
 // define as variáveis, e lá a var vazia virava um quadrado preto. O tema da página diz o modo.
@@ -236,17 +238,89 @@ const BotaoSerie: React.FC<{
   </Tooltip>
 );
 
+// Card de uma série do "Entradas e saídas": resumo do período e liga/desliga a série no gráfico
+// (substituiu o texto de resumo, as caixas de seleção e a legenda, que repetiam a mesma coisa).
+// Desligado fica a 40%. O último ligado ignora o clique: o gráfico ficaria vazio.
+const CardSerie: React.FC<{
+  rotulo: string;
+  valor: string;
+  dica?: string;
+  cor: string;
+  ligado: boolean;
+  setLigado: (ligado: boolean) => void;
+  ultimo: boolean;
+}> = ({ rotulo, valor, dica, cor, ligado, setLigado, ultimo }) => (
+  <Tooltip
+    title={ultimo && ligado ? "Deixe outra série ligada antes" : (dica ?? "")}
+  >
+    <ToggleButton
+      value={rotulo}
+      selected={ligado}
+      onChange={() => !(ultimo && ligado) && setLigado(!ligado)}
+      aria-label={`${rotulo}: ${ligado ? "no gráfico" : "fora do gráfico"}`}
+      sx={{
+        minWidth: 110,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: 0,
+        px: 1.25,
+        py: 0.5,
+        textTransform: "none",
+        textAlign: "left",
+        borderRadius: "10px",
+        border: "1px solid var(--fnc-tx-borda)",
+        color: "var(--fnc-tx-texto)",
+        opacity: ligado ? 1 : 0.4,
+        transition: "opacity 150ms",
+        "&.Mui-selected, &.Mui-selected:hover": {
+          bgcolor:
+            "color-mix(in srgb, var(--fnc-tx-superficie) 70%, transparent)",
+          color: "var(--fnc-tx-texto)",
+        },
+      }}
+    >
+      <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
+        <Box
+          aria-hidden
+          sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: cor }}
+        />
+        <Typography
+          variant="caption"
+          sx={{ color: "var(--fnc-tx-apoio)", fontSize: 11, lineHeight: 1.4 }}
+        >
+          {rotulo}
+        </Typography>
+      </Stack>
+      <Typography
+        sx={{
+          fontSize: 13,
+          fontWeight: 700,
+          lineHeight: 1.3,
+          fontVariantNumeric: "tabular-nums",
+          overflowWrap: "anywhere",
+        }}
+      >
+        {valor}
+      </Typography>
+    </ToggleButton>
+  </Tooltip>
+);
+
+// Curva das linhas do "Entradas e saídas", escolhida no card (pedido do usuário). A suavizada é a
+// monotoneX, que não passa dos pontos reais (curvas como natural/catmullRom inventam picos antes
+// do lançamento). Degrau: o valor fica até o próximo lançamento, como saldo e sobra de verdade.
+type TipoCurva = "linear" | "stepAfter" | "monotoneX";
+const CURVAS: OpcaoFormato<TipoCurva>[] = [
+  { valor: "linear", rotulo: "Linear", icone: "show_chart" },
+  { valor: "stepAfter", rotulo: "Degrau", icone: "stacked_line_chart" },
+  { valor: "monotoneX", rotulo: "Suavizada", icone: "waves" },
+];
+
 const FORMATOS_ENTRADAS_SAIDAS: OpcaoFormato<"linha" | "barra">[] = [
   { valor: "linha", rotulo: "Linhas", icone: "show_chart" },
   { valor: "barra", rotulo: "Barras", icone: "bar_chart" },
 ];
-// quais séries o gráfico "Entradas e saídas" mostra
-const SERIES_ENTRADAS_SAIDAS: OpcaoFormato<"ambas" | "entradas" | "saidas">[] =
-  [
-    { valor: "ambas", rotulo: "Entradas e saídas", icone: "swap_vert" },
-    { valor: "entradas", rotulo: "Só entradas", icone: "trending_up" },
-    { valor: "saidas", rotulo: "Só saídas", icone: "trending_down" },
-  ];
 type FormatoCategorias = "pizza" | "linha";
 const FORMATOS_CATEGORIAS: OpcaoFormato<FormatoCategorias>[] = [
   { valor: "pizza", rotulo: "Pizza", icone: "donut_large" },
@@ -321,10 +395,10 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
       titulo={titulo}
       resumo={
         <Stack
-              direction="row"
-              // em tela estreita os ícones descem em vez de vazar do card
-              sx={{ alignItems: "center", flexWrap: "wrap", gap: 1.5, minWidth: 0 }}
-            >
+          direction="row"
+          // em tela estreita os ícones descem em vez de vazar do card
+          sx={{ alignItems: "center", flexWrap: "wrap", gap: 1.5, minWidth: 0 }}
+        >
           <Typography sx={textoResumo}>Total {moeda(total)}</Typography>
           <SeletorFormato
             opcoes={FORMATOS_CATEGORIAS}
@@ -396,9 +470,9 @@ const Dashboard: React.FC = () => {
   const contaAtual = conta!;
   const { ocultos, alternarOcultos } = useValoresOcultos();
   const [formato, setFormato] = useState<"linha" | "barra">("linha");
-  const [serieVisivel, setSerieVisivel] = useState<
-    "ambas" | "entradas" | "saidas"
-  >("ambas");
+  // séries do "Entradas e saídas" (sobra e saldo ficam salvos, em useFlagSalva, mais abaixo)
+  const [verEntradas, setVerEntradas] = useState(true);
+  const [verSaidas, setVerSaidas] = useState(true);
   const { user } = useContext(AuthContext);
 
   const { filtros, alterarFiltros: alterarFiltrosUrl } = useFiltrosUrl();
@@ -408,7 +482,10 @@ const Dashboard: React.FC = () => {
   const alterarFiltros = (mudanca: Partial<FiltrosMovimentacao>) => {
     if (mudanca.categorias) {
       try {
-        localStorage.setItem(chaveCategorias, JSON.stringify(mudanca.categorias));
+        localStorage.setItem(
+          chaveCategorias,
+          JSON.stringify(mudanca.categorias),
+        );
       } catch {
         // sem persistência: vale só até sair do dashboard
       }
@@ -426,7 +503,11 @@ const Dashboard: React.FC = () => {
     } catch {
       return;
     }
-    if (Array.isArray(salvas) && salvas.length && salvas.every(Number.isInteger))
+    if (
+      Array.isArray(salvas) &&
+      salvas.length &&
+      salvas.every(Number.isInteger)
+    )
       alterarFiltrosUrl({ categorias: salvas });
   }, [chaveCategorias, filtros.categorias.length, alterarFiltrosUrl]);
   const { inicio, fim, tipo } = filtros;
@@ -469,6 +550,11 @@ const Dashboard: React.FC = () => {
   // saldo da conta ao fim de cada ponto: com períodos por mês faz uma requisição por mês,
   // por isso só com a opção ligada no card (pedido do usuário)
   const [mostrarSaldo, setMostrarSaldo] = useFlagSalva("dashboardSaldo");
+  const [curva, setCurva] = useOpcaoSalva<TipoCurva>(
+    "dashboardCurva",
+    CURVAS.map((c) => c.valor),
+    "linear",
+  );
   // sobra (entradas − saídas de cada ponto): também começa desligada (pedido do usuário)
   const [mostrarSobra, setMostrarSobra] = useFlagSalva("dashboardSobra");
   // botão Recarregar: busca de novo movimentações, categorias e o saldo de cada mês
@@ -478,10 +564,13 @@ const Dashboard: React.FC = () => {
     buscarCategorias();
     setRecargas((n) => n + 1);
   };
+  // no card "Entradas e saídas": o filtro de tipo manda; com Tipo = Todas, vale o seletor do card
+  const ambosTipos = mostraEntradas && mostraSaidas;
+  const linhaSaldo = mostrarSaldo;
   const saldo = useSaldosNoPeriodo(
     contaAtual.idConta,
     filtros,
-    mostrarSaldo,
+    linhaSaldo,
     dados,
     escondidas,
     recargas,
@@ -511,29 +600,79 @@ const Dashboard: React.FC = () => {
   const total = (chave: "entradas" | "saidas") =>
     pontos.reduce((soma, p) => soma + p[chave], 0);
   const sobra = total("entradas") - total("saidas");
-  // no card "Entradas e saídas": o filtro de tipo manda; com Tipo = Todas, vale o seletor do card
-  const ambosTipos = mostraEntradas && mostraSaidas;
-  const linhaEntradas = mostraEntradas && serieVisivel !== "saidas";
-  const linhaSaidas = mostraSaidas && serieVisivel !== "entradas";
-  // a sobra só faz sentido com entradas e saídas no gráfico
-  const sobraDisponivel = linhaEntradas && linhaSaidas;
+  // o filtro de tipo esconde a série do outro tipo e a sobra (que precisa dos dois)
+  const linhaEntradas = mostraEntradas && verEntradas;
+  const linhaSaidas = mostraSaidas && verSaidas;
+  const linhaSobra = ambosTipos && mostrarSobra;
+  const marcadas = [linhaEntradas, linhaSaidas, linhaSobra, linhaSaldo].filter(
+    Boolean,
+  ).length;
   // só os dias (ou meses) com movimentação nas séries visíveis; os totais continuam com todos
   const [soComMovimento, setSoComMovimento] = useFlagSalva(
     "dashboardSoComMovimento",
   );
+  // com só sobra ou só saldo, vale qualquer movimentação do ponto
+  const algumaLinha = linhaEntradas || linhaSaidas;
   const pontosGrafico = soComMovimento
-    ? pontos.filter(
-        (p) => (linhaEntradas && p.entradas) || (linhaSaidas && p.saidas),
+    ? pontos.filter((p) =>
+        algumaLinha
+          ? (linhaEntradas && p.entradas) || (linhaSaidas && p.saidas)
+          : p.entradas || p.saidas,
       )
     : pontos;
 
-  // com muitos pontos (período longo por dia) os marcadores viram ruído: só a linha
-  const marcarPontos = pontosGrafico.length <= 31;
   const moeda = (valor: number | null) => exibirMoeda(valor ?? 0, ocultos);
   const marcaEixo = (valor: number) =>
-    ocultos ? "••••" : moedaCompacta.format(valor);
+    ocultos ? "••••" : formatarMoedaCompacta(valor);
 
   const cores = useCoresGrafico();
+  // saldo ao fim do período sem consulta extra: o da requisição normal, menos as escondidas
+  const saldoFinal = dados
+    ? saldosSemEscondidas(
+        [fim],
+        [dados.conteudo.resumo.saldoRealProjetado],
+        escondidas,
+      )[0]
+    : null;
+  const cardsSeries = [
+    mostraEntradas && {
+      rotulo: "Entradas",
+      valor: moeda(total("entradas")),
+      cor: cores.entrada,
+      ligado: linhaEntradas,
+      setLigado: setVerEntradas,
+    },
+    mostraSaidas && {
+      rotulo: "Saídas",
+      valor: moeda(total("saidas")),
+      cor: cores.saida,
+      ligado: linhaSaidas,
+      setLigado: setVerSaidas,
+    },
+    ambosTipos && {
+      rotulo: "Sobra",
+      valor: moeda(sobra),
+      dica: "No gráfico: por dia, entradas menos saídas desde o início do período; por mês, só as do mês",
+      cor: cores.sobra,
+      ligado: linhaSobra,
+      setLigado: setMostrarSobra,
+    },
+    {
+      rotulo: "Saldo da conta",
+      valor: moeda(saldoFinal),
+      dica: "No último dia do período. No gráfico, faz mais consultas em períodos longos",
+      cor: cores.saldo,
+      ligado: linhaSaldo,
+      setLigado: setMostrarSaldo,
+    },
+  ].filter((card) => card !== false);
+  // sobra e saldo ficam negativos: o zero destacado mostra onde vira prejuízo
+  const linhaZero = (
+    <ChartsReferenceLine
+      y={0}
+      lineStyle={{ stroke: "var(--fnc-tx-apoio)", strokeWidth: 1.5 }}
+    />
+  );
   // o mesmo gráfico em linhas ou barras: só o eixo X e os marcadores mudam (sobra e saldo também)
   const series = [
     linhaEntradas && {
@@ -548,16 +687,15 @@ const Dashboard: React.FC = () => {
       color: cores.saida,
       valueFormatter: moeda,
     },
-    sobraDisponivel &&
-      mostrarSobra && {
-        dataKey: "sobra",
-        label: "Sobra",
-        color: cores.sobra,
-        valueFormatter: moeda,
-      },
+    linhaSobra && {
+      dataKey: "sobra",
+      label: "Sobra",
+      color: cores.sobra,
+      valueFormatter: moeda,
+    },
     // saldo no mesmo eixo das entradas e saídas: com um eixo próprio à direita, o ponto do saldo
     // ficava na altura de outro valor do eixo da esquerda e enganava (relato do usuário)
-    mostrarSaldo && {
+    linhaSaldo && {
       dataKey: "saldo",
       label: "Saldo da conta",
       color: cores.saldo,
@@ -569,6 +707,9 @@ const Dashboard: React.FC = () => {
     position: "left" as const,
     valueFormatter: marcaEixo,
     width: 72,
+    // mais marcas no eixo (o padrão deixava só 3 ou 4 valores; pedido do usuário). É uma meta:
+    // o MUI arredonda para valores "redondos", então podem vir um pouco mais ou menos
+    tickNumber: 8,
   };
   // Duplo clique num dia (ou mês) abre numa nova aba a tela da conta naquele período, com os
   // outros filtros da URL (pedido do usuário). O gráfico só avisa o clique: dois no mesmo ponto
@@ -580,7 +721,10 @@ const Dashboard: React.FC = () => {
     const duplo =
       ultimoClique.current.indice === dados.dataIndex &&
       agora - ultimoClique.current.quando < 400;
-    ultimoClique.current = { indice: dados.dataIndex, quando: duplo ? 0 : agora };
+    ultimoClique.current = {
+      indice: dados.dataIndex,
+      quando: duplo ? 0 : agora,
+    };
     const ponto = pontosGrafico[dados.dataIndex];
     if (!duplo || !ponto) return;
     const parametros = paraParametros({
@@ -611,7 +755,8 @@ const Dashboard: React.FC = () => {
   // tipo, os escondidos mantêm o lugar: a troca de posição é feita na lista completa.
   // Pizzas lado a lado (meia largura); em linhas, ou sozinha pelo filtro de tipo, largura toda
   // (pedido do usuário). O formato fica aqui porque decide a largura do card na grade.
-  const [formatoSaidas, setFormatoSaidas] = useState<FormatoCategorias>("pizza");
+  const [formatoSaidas, setFormatoSaidas] =
+    useState<FormatoCategorias>("pizza");
   const [formatoEntradas, setFormatoEntradas] =
     useState<FormatoCategorias>("pizza");
   const duasPizzas = mostraSaidas && mostraEntradas;
@@ -673,25 +818,34 @@ const Dashboard: React.FC = () => {
             <Stack
               direction="row"
               // em tela estreita os ícones descem em vez de vazar do card
-              sx={{ alignItems: "center", flexWrap: "wrap", gap: 1.5, minWidth: 0 }}
+              sx={{
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 1.5,
+                minWidth: 0,
+              }}
             >
-              <Typography sx={textoResumo}>
-                {[
-                  linhaEntradas && `Entradas ${moeda(total("entradas"))}`,
-                  linhaSaidas && `Saídas ${moeda(total("saidas"))}`,
-                  // o que sobrou: só faz sentido com os dois tipos no filtro
-                  ambosTipos &&
-                    `${sobra < 0 ? "Faltou" : "Sobrou"} ${moeda(Math.abs(sobra))}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Typography>
-              {ambosTipos && (
+              {/* na linha do título, cada um da largura do conteúdo (pedidos do usuário); os que não cabem descem */}
+              <Stack
+                direction="row"
+                useFlexGap
+                sx={{ flexWrap: "wrap", gap: 1 }}
+              >
+                {cardsSeries.map((card) => (
+                  <CardSerie
+                    key={card.rotulo}
+                    {...card}
+                    ultimo={marcadas === 1}
+                  />
+                ))}
+              </Stack>
+              {/* só no modo linha; ao voltar das barras, a última escolha continua */}
+              {formato === "linha" && (
                 <SeletorFormato
-                  opcoes={SERIES_ENTRADAS_SAIDAS}
-                  valor={serieVisivel}
-                  setValor={setSerieVisivel}
-                  rotulo="Séries do gráfico"
+                  opcoes={CURVAS}
+                  valor={curva}
+                  setValor={setCurva}
+                  rotulo="Tipo de curva"
                 />
               )}
               <SeletorFormato
@@ -699,16 +853,6 @@ const Dashboard: React.FC = () => {
                 valor={formato}
                 setValor={setFormato}
               />
-              {sobraDisponivel && (
-                <BotaoSerie
-                  rotulo="Mostrar sobra"
-                  dica="Sobra: por dia, entradas menos saídas desde o início do período; por mês, só as do mês"
-                  icone="savings"
-                  cor={cores.sobra}
-                  ligado={mostrarSobra}
-                  setLigado={setMostrarSobra}
-                />
-              )}
               <BotaoSerie
                 rotulo="Só dias com movimentação"
                 dica="Mostrar só os dias (ou meses) que tiveram movimentação"
@@ -717,17 +861,11 @@ const Dashboard: React.FC = () => {
                 ligado={soComMovimento}
                 setLigado={setSoComMovimento}
               />
-              <BotaoSerie
-                rotulo="Mostrar saldo da conta"
-                dica="Saldo da conta em cada data (faz mais consultas em períodos longos)"
-                icone="account_balance"
-                cor={cores.saldo}
-                ligado={mostrarSaldo}
-                setLigado={setMostrarSaldo}
-              />
             </Stack>
           }
         >
+          {/* 4 colunas; no celular, 2 × 2. O filtro de tipo esconde a série do outro tipo e a
+              sobra (que precisa dos dois) */}
           {saldo.erro && (
             <Alert severity="error" sx={{ mb: 1 }}>
               {saldo.erro}
@@ -737,20 +875,32 @@ const Dashboard: React.FC = () => {
           {formato === "linha" ? (
             <LineChart
               {...propsGrafico}
+              // linhas mais grossas: no padrão (2px) ficavam difíceis de ver (pedido do usuário)
+              sx={{
+                ...ESTILO_GRAFICO,
+                [`& .${lineClasses.line}`]: { strokeWidth: 3 },
+              }}
               xAxis={[{ scaleType: "point", dataKey: "rotulo" }]}
               series={series.map((serie) => ({
                 ...serie,
-                showMark: marcarPontos,
+                curve: curva,
+                showMark: false, // o tooltip mostra o valor de cada dia
                 connectNulls: true, // saldo de mês sem resposta: liga os vizinhos
               }))}
-            />
+              hideLegend
+            >
+              {linhaZero}
+            </LineChart>
           ) : (
             <BarChart
               {...propsGrafico}
               xAxis={[{ scaleType: "band", dataKey: "rotulo" }]}
               series={series}
               borderRadius={4}
-            />
+              hideLegend
+            >
+              {linhaZero}
+            </BarChart>
           )}
         </CardGrafico>
       ),
@@ -803,6 +953,16 @@ const Dashboard: React.FC = () => {
           atalhosIgnoradas={atalhosIgnoradas}
           setAtalhosIgnoradas={salvarAtalhos}
         />
+        <CenariosDashboard
+          key={contaAtual.idConta}
+          idConta={contaAtual.idConta}
+          filtros={filtros}
+          ignoradas={ignoradas}
+          aplicar={(cenario) => {
+            alterarFiltros(filtrosDoCenario(cenario)); // uma escrita só na URL
+            ignorar(cenario.ignoradas);
+          }}
+        />
       </Stack>
 
       {erro && <Alert severity="error">{erro}</Alert>}
@@ -820,6 +980,7 @@ const Dashboard: React.FC = () => {
           gridAutoFlow: "dense",
           gap: 3,
         }}
+        className="surgir-filhos"
       >
         {graficosVisiveis.map(({ id, largo, elemento }) => (
           <Box

@@ -46,12 +46,18 @@ const mesmoNome = (a: string, b: string) =>
   normalizarNome(a) === normalizarNome(b);
 
 // Mesmo nome (sem acento/maiúscula) substitui o antigo no lugar dele; nome novo vai para o fim.
-export const comCenario = (lista: Cenario[], cenario: Cenario): Cenario[] => {
+// Genéricas: também servem aos cenários de filtros do Dashboard.
+export const comCenario = <T extends { nome: string }>(
+  lista: T[],
+  cenario: T,
+): T[] => {
   const novo = { ...cenario, nome: cenario.nome.trim() };
   return lista.some((c) => mesmoNome(c.nome, novo.nome))
     ? lista.map((c) => (mesmoNome(c.nome, novo.nome) ? novo : c))
     : [...lista, novo];
 };
 
-export const semCenario = (lista: Cenario[], nome: string) =>
-  lista.filter((c) => !mesmoNome(c.nome, nome));
+export const semCenario = <T extends { nome: string }>(
+  lista: T[],
+  nome: string,
+) => lista.filter((c) => !mesmoNome(c.nome, nome));

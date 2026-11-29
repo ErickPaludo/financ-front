@@ -56,7 +56,10 @@ const PainelUsuario: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         onClose={onClose}
       />
 
-      <Box sx={{ flex: 1, overflowY: "auto", px: 1, py: 1.5 }}>
+      <Box
+        className="surgir-filhos"
+        sx={{ flex: 1, overflowY: "auto", px: 1, py: 1.5 }}
+      >
         <Topico titulo="Segurança">
           <OpcaoExpansivel
             icone="lock"

@@ -4,9 +4,7 @@ import {
   parametrosApi,
   lerFiltros,
   paraParametros,
-  passaNosFiltros,
 } from "../src/telas/movimentacoes/filtrosUrl.ts";
-import type { Movimentacao } from "../src/models/movimentacoes/GetMovimentacoes.tsx";
 
 const padrao = { inicio: "2026-11-01T00:00", fim: "2026-11-30T23:59" };
 const ler = (url: string) => lerFiltros(new URLSearchParams(url), padrao);
@@ -48,26 +46,6 @@ assert.deepEqual(
   lerFiltros(paraParametros(filtros, padrao), padrao),
   filtros,
 );
-
-// recém-cadastrada entra na tabela só se passar nos filtros
-const mov = {
-  dthrMovimentacao: "2026-11-16T14:30:00",
-  tipo: 1, // despesa
-  concluido: false,
-  categorias: [{ idCategoria: 5, nome: "Mercado", cor: "#fff" }],
-} as unknown as Movimentacao;
-const semFiltro = ler("");
-assert.equal(passaNosFiltros(mov, semFiltro), true);
-assert.equal(passaNosFiltros({ ...mov, dthrMovimentacao: "2026-12-01T00:00:00" }, semFiltro), false);
-assert.equal(passaNosFiltros({ ...mov, dthrMovimentacao: "2026-11-30T23:59:30" }, semFiltro), true);
-assert.equal(passaNosFiltros(mov, { ...semFiltro, tipo: "entrada" }), false);
-assert.equal(passaNosFiltros(mov, { ...semFiltro, tipo: "saida" }), true);
-assert.equal(passaNosFiltros(mov, { ...semFiltro, status: "concluido" }), false);
-assert.equal(passaNosFiltros(mov, { ...semFiltro, categorias: [5, 9] }), true);
-assert.equal(passaNosFiltros(mov, { ...semFiltro, categorias: [9] }), false);
-const semCategoria = { ...mov, categorias: [] };
-assert.equal(passaNosFiltros(semCategoria, { ...semFiltro, categorias: [0] }), true);
-assert.equal(passaNosFiltros(semCategoria, { ...semFiltro, categorias: [5] }), false);
 
 // query da API (transações e dashboard): status, tipo e categorias só quando filtrados
 const api = parametrosApi({ inicio: "2026-11-01T00:00", fim: "2026-11-30T23:59", categorias: [1, 0], status: "pendente", tipo: "saida" });

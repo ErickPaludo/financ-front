@@ -84,7 +84,7 @@ const PainelMembros: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           mensagem="Nenhum membro nesta conta."
         />
 
-        <List disablePadding>
+        <List disablePadding className="surgir-filhos">
           {ordenados.map((membro) => (
             <ItemMembro
               key={membro.idContaUsuario}

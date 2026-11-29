@@ -18,6 +18,7 @@
   opacity: 0.4;
 }
 
+
 /* em telas estreitas, uma coluna (min() evita rolagem horizontal abaixo de 260px) */
 .grid-contas {
   display: grid;

@@ -1,0 +1,61 @@
+# FINANC — Release Notes · v1.0.6-alpha
+
+**Data:** 29/11/2026
+**Versão anterior:** v1.0.5-alpha (27/11/2026)
+
+---
+
+## Resumo
+
+Esta versão traz o simulador de **Juros compostos**, com cenários salvos, e um card **Entradas e saídas** mais claro no Dashboard. No Dashboard também dá para salvar os filtros como **cenários**. As janelas e os menus passam a seguir o modo claro ou escuro, e os itens das telas surgem um a um ao carregar.
+
+---
+
+## 1. Novidades
+
+### Juros compostos
+- O item **Juros compostos** do menu, abaixo da Calculadora, abre o simulador ao lado do menu, em qualquer tela.
+- Preencha **Valor inicial**, **Aporte mensal**, **Taxa de juros** (ao mês ou ao ano) e **Período** (em dias, meses ou anos). O resultado muda enquanto você digita.
+- O botão de banco ao lado do Valor inicial usa o **saldo de uma das suas contas**. Saldo negativo vira zero. Para desvincular a conta, clique no X ou digite outro valor.
+- Três cards mostram o **total investido**, o **total em juros** e o **total investido mais juros**.
+- Veja a evolução mês a mês (ou dia a dia) em **Tabela** ou em **Gráfico**. O gráfico pode ser em área, barras ou rosca, e os botões acima dele escolhem o que aparece.
+- **Cenários salvos:** guarde uma simulação com um nome e abra de novo quando quiser. Dá para salvar como novo, renomear (lápis ao lado do nome) e excluir. Um cenário ligado a uma conta abre com o saldo atual dela.
+- No celular, os campos ficam dois por linha e os três totais lado a lado.
+
+### Dashboard: cenários de filtros
+- Ao lado do botão Filtros, o botão de **marcador** salva os filtros atuais com um nome: período, categorias, status, tipo e categorias ignoradas.
+- O seletor **Cenário** aplica um cenário salvo de uma vez. A lixeira exclui o cenário aplicado.
+- Se o período for um atalho, como **Este mês**, o cenário acompanha a data de hoje: salvo em novembro, ele abre dezembro em dezembro. Qualquer outro período fica com as datas salvas.
+- Cada conta tem os seus cenários.
+
+### Dashboard: card Entradas e saídas
+- Na linha do título, quatro cards mostram os valores do período: **Entradas**, **Saídas**, **Sobra** e **Saldo da conta** (no último dia do período). Eles substituem o texto de resumo e a legenda do gráfico.
+- **Clique num card** para mostrar ou esconder aquela linha no gráfico. Dá para combinar as linhas como quiser. O card apagado é o da linha escondida, e sempre fica pelo menos uma.
+- Novo seletor de **tipo de curva**, no modo linhas: **Linear** (padrão), **Degrau** (o valor fica igual até o próximo lançamento, como acontece de verdade com o saldo) e **Suavizada**. A escolha fica salva.
+- **Linhas mais grossas**, sem os pontinhos em cada dia, e mais valores no eixo da esquerda. O zero fica destacado, para ver quando a sobra ou o saldo ficam negativos.
+
+### Visual
+- **Animação ao carregar:** os cards de conta, os cards de resumo, os gráficos do Dashboard, as listas dos painéis e as linhas das tabelas surgem um a um. Quem ativou "reduzir movimento" no sistema não vê a animação.
+- Os painéis ao lado do menu (Juros compostos, Convites, Membros, Novidades, Opções de usuário) ficam com o fundo levemente transparente.
+- O fundo das telas Inicial, da conta e do Dashboard fica mais desfocado.
+
+---
+
+## 2. Melhorias e correções
+
+- **Janelas, menus e avisos seguem o modo claro ou escuro.** Antes, no modo escuro, alguns saíam num cinza fora das cores do app, e alguns chips de categoria perdiam a cor.
+- O aviso de **nova versão** e de **app pronto para funcionar offline** agora aparece igual nos dois modos.
+- As confirmações de **Sair da conta** e de **Excluir cenário** passam a ter os botões **Sim** e **Não**, como as outras confirmações do app.
+- Dashboard: com o filtro de Tipo em Entrada ou Saída, o card Entradas e saídas não fica mais vazio por causa de uma escolha antiga de séries.
+
+---
+
+## 3. Bugs e limitações conhecidos
+
+| Item | Impacto | Situação |
+|---|---|---|
+| Os cenários (Juros compostos e Dashboard) ficam só neste navegador | Não aparecem em outro computador ou celular | Decisão desta versão |
+| Cenário do Dashboard com uma categoria que foi apagada | O filtro pode voltar vazio ao aplicar | Em observação |
+| Saldo e Sobra começam escondidos no gráfico Entradas e saídas | Com o saldo ligado, períodos longos fazem uma consulta por mês | Decisão do usuário |
+| A curva Suavizada pode subir um pouco antes do dia do lançamento | Use Linear ou Degrau para ver o valor exato de cada dia | Em observação |
+| Demais itens da v1.0.5-alpha | — | Ver `RELEASE_NOTES_v1.0.5-alpha.md` |

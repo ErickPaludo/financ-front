@@ -19,9 +19,7 @@ import CampoDataHora from "../../../props/campo-data-hora/CampoDataHora";
 import InputPrice from "../../../props/input-price/InputPrice";
 import InputCheckBox from "../../../props/input-check-box/InputCheckBox";
 import SeletorConta from "../../../props/seletor-conta/SeletorConta";
-import CheckBoxList from "../../../props/check-box-list/CheckBoxList";
-import { useCategorias } from "../../../hooks/useCategorias";
-import type { Categoria } from "../../../models/movimentacoes/GetMovimentacoes";
+import SeletorCategorias from "../../../props/seletor-categorias/SeletorCategorias";
 import {
   dataHoraLocal,
   datasMensais,
@@ -29,25 +27,6 @@ import {
 } from "../../../utils/formatacao";
 import CampoRepetir from "../../../props/campo-repetir/CampoRepetir";
 import { useRepeticao } from "../../../hooks/useRepeticao";
-
-// Categorias de uma das contas (cada conta tem as suas); monta só com a conta escolhida.
-const CategoriasDaConta: React.FC<{
-  idConta: number;
-  selecionadas: number[];
-  setSelecionadas: (ids: number[]) => void;
-}> = ({ idConta, selecionadas, setSelecionadas }) => {
-  const { categorias } = useCategorias(idConta);
-  return (
-    <CheckBoxList<Categoria>
-      itens={categorias}
-      chaveId="idCategoria"
-      chaveTexto="nome"
-      selecionados={selecionadas}
-      setSelecionados={setSelecionadas}
-      rotulo="Categorias"
-    />
-  );
-};
 
 // Transferência entre a conta aberta e outra em que o usuário é mestre ou administrador: uma Despesa
 // na conta de origem e uma Receita na de destino (um POST em cada), mesma data, valor e conclusão.
@@ -159,7 +138,7 @@ const CadTransferencia: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         rotulo={saiDaAtual ? "Sai de (despesa)" : "Entra em (receita)"}
         bloqueado
       />
-      <CategoriasDaConta
+      <SeletorCategorias
         idConta={contaAtual.idConta}
         selecionadas={categoriasAtual}
         setSelecionadas={setCategoriasAtual}
@@ -184,7 +163,7 @@ const CadTransferencia: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         }
       />
       {idOutra !== null && (
-        <CategoriasDaConta
+        <SeletorCategorias
           key={idOutra}
           idConta={idOutra}
           selecionadas={categoriasOutra}
