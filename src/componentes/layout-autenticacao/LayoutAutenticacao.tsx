@@ -41,10 +41,13 @@ const LayoutAutenticacao: React.FC<PropLayoutAutenticacao> = ({
   const variaveis = Object.fromEntries(
     Object.entries((escuro ? CoresEscuro : CoresClaro).login).map(([chave, cor]) => [`--fnc-login-${chave}`, cor]),
   ) as React.CSSProperties;
+  // no claro a marca d'água branca não aparece: usa a azul-escura, como nas telas logadas
+  const classeFundo = `fnc-fundo-marca${escuro ? "" : " fnc-fundo-marca--escura"}`;
 
   return (
     <ThemeProvider theme={tema}>
-      <main className="fnc-login-page fnc-login-bg fnc-fundo-marca" style={variaveis}>
+      <main className={`fnc-login-bg ${classeFundo}`} style={variaveis}>
+        <div className="fnc-login-page fundo-desfocado">
         <IconButton
           className="fnc-login-theme"
           onClick={alternarModo}
@@ -55,10 +58,11 @@ const LayoutAutenticacao: React.FC<PropLayoutAutenticacao> = ({
         </IconButton>
 
         <div className="fnc-login-card">
-          <div className="fnc-login-brand">
+          {/* sem sessão, "/" mostra a Landing */}
+          <RouterLink to="/" className="fnc-login-brand" aria-label="FinancHub: voltar para a página inicial">
             <img src={escuro ? logoClara : logoAzul} alt="" className="fnc-login-logo" />
-            <span className="fnc-login-brand-name">PLDProjects</span>
-          </div>
+            <span className="fnc-login-brand-name">FinancHub</span>
+          </RouterLink>
 
           <div className="fnc-login-heading">
             <h1>{titulo}</h1>
@@ -74,6 +78,9 @@ const LayoutAutenticacao: React.FC<PropLayoutAutenticacao> = ({
             {linkAlternativo.texto}
           </Link>
         </p>
+
+        <footer className="fnc-login-rodape">by PLDProjects</footer>
+        </div>
       </main>
     </ThemeProvider>
   );

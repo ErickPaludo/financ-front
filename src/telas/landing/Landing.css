@@ -1,0 +1,32 @@
+/* Cada elemento surge (opacidade 0 → 1) ao entrar na tela, conforme a rolagem (keyframes `surgir` do index.css).
+   Sem suporte a animation-timeline (Firefox, hoje), fica visível direto. */
+@supports (animation-timeline: view()) {
+  .surgir-ao-rolar {
+    animation: surgir linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+
+/* imagem do topo: surge ao carregar, depois dos textos (.surgir-filhos) */
+.surgir-depois {
+  animation: surgir 0.6s ease-out 0.4s backwards;
+}
+
+/* fade da troca claro/escuro (document.startViewTransition na Landing) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surgir-ao-rolar,
+  .surgir-depois {
+    animation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

@@ -21,10 +21,6 @@
   min-height: 0;
 }
 
-.fundo-desfocado {
-  backdrop-filter: blur(30px);
-}
-
 .pagina-central {
   height: 100vh;
   flex: 1;

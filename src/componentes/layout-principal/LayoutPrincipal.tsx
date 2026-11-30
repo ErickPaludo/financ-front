@@ -1,4 +1,11 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import {
   Navigate,
   Outlet,
@@ -27,6 +34,9 @@ import { CoresClaro, CoresEscuro, variaveisTelas } from "../../cores";
 import { useModoCor } from "../../hooks/useModoCor";
 import { ehTelaDaConta } from "../../utils/rotas";
 import "./LayoutPrincipal.css";
+
+// Só quem não tem sessão baixa a landing.
+const Landing = lazy(() => import("../../telas/landing/Landing"));
 
 // Telas com modo claro e fundo desfocado (inicial e tela da conta). As demais seguem no escuro.
 const telaDeCards = (rota: string) => rota === "/" || ehTelaDaConta(rota);
@@ -86,7 +96,15 @@ const LayoutPrincipal: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- roda uma vez, quando a sessão termina de inicializar
   }, [inicializando]);
 
-  if (semSessao) return <Navigate to="/login" replace />;
+  // sem sessão, "/" apresenta o produto; as outras rotas pedem login
+  if (semSessao)
+    return rotaAtual === "/" ? (
+      <Suspense fallback={null}>
+        <Landing />
+      </Suspense>
+    ) : (
+      <Navigate to="/login" replace />
+    );
 
   // o Carregamento não tem fundo próprio: sem isso aparecia o preto do body ao recarregar
   if (carregando)

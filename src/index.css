@@ -45,6 +45,12 @@ body {
   opacity: 0.07;
 }
 
+/* Desfoca o fundo com a marca d'água que fica atrás (não o conteúdo): vai num filho de .fnc-fundo-marca.
+   Telas logadas, landing, login e cadastro. */
+.fundo-desfocado {
+  backdrop-filter: blur(30px);
+}
+
 @media (max-width: 1100px) {
   .fnc-fundo-marca {
     background-position: center center;

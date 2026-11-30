@@ -18,6 +18,11 @@
   background-color: var(--fnc-login-pagina);
 }
 
+/* modo claro: marca d'água cinza em vez de azul (pedido do usuário) */
+.fnc-login-bg.fnc-fundo-marca--escura::before {
+  filter: grayscale(1);
+}
+
 .fnc-login-page .fnc-login-theme {
   position: fixed;
   top: 16px;
@@ -53,6 +58,7 @@
   gap: 14px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--fnc-login-divisoria);
+  text-decoration: none;
 }
 
 .fnc-login-logo {
@@ -218,6 +224,18 @@
 /* Rodapé fora do card */
 .fnc-login-signup {
   font-size: 14px;
+  color: var(--fnc-login-rodape);
+}
+
+/* Assinatura no pé da página. As duas margens automáticas (aqui e no card) mantêm card + link
+   centralizados no espaço que sobra e empurram a assinatura para baixo, sem sobrepor no celular. */
+.fnc-login-page > .fnc-login-card {
+  margin-top: auto;
+}
+
+.fnc-login-rodape {
+  margin-top: auto;
+  font-size: 12px;
   color: var(--fnc-login-rodape);
 }
 
