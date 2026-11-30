@@ -60,6 +60,7 @@ import {
   agruparCategoriasPorPeriodo,
   agruparPorCategoria,
   agruparPorPeriodo,
+  type Agrupamento,
   escondidasPor,
   limitesDosPontos,
   saldosSemEscondidas,
@@ -318,6 +319,13 @@ const CURVAS: OpcaoFormato<TipoCurva>[] = [
   { valor: "monotoneX", rotulo: "Suavizada", icone: "waves" },
 ];
 
+// Agrupar os gráficos no tempo, independente do tamanho do período (pedido do usuário)
+const AGRUPAMENTOS: OpcaoFormato<Agrupamento>[] = [
+  { valor: "auto", rotulo: "Automático (por dia até 2 meses)", icone: "auto_mode" },
+  { valor: "dia", rotulo: "Por dia", icone: "calendar_view_day" },
+  { valor: "mes", rotulo: "Por mês", icone: "calendar_month" },
+];
+
 const FORMATOS_ENTRADAS_SAIDAS: OpcaoFormato<"linha" | "barra">[] = [
   { valor: "linha", rotulo: "Linhas", icone: "show_chart" },
   { valor: "barra", rotulo: "Barras", icone: "bar_chart" },
@@ -335,6 +343,7 @@ type PropPizzaCategorias = {
   tipo: number; // TIPO_MOVIMENTACAO
   inicio: string; // período, para o eixo do modo linhas
   fim: string;
+  agrupamento: Agrupamento;
   carregando: boolean;
   moeda: (valor: number) => string;
   marcaEixo: (valor: number) => string;
@@ -353,6 +362,7 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
   tipo,
   inicio,
   fim,
+  agrupamento,
   carregando,
   moeda,
   marcaEixo,
@@ -368,8 +378,9 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
         semCategoria,
         inicio,
         fim,
+        agrupamento,
       ),
-    [movimentacoes, tipo, semCategoria, inicio, fim],
+    [movimentacoes, tipo, semCategoria, inicio, fim, agrupamento],
   );
   const fatias = useMemo(
     () => agruparPorCategoria(movimentacoes, tipo, semCategoria),
@@ -546,6 +557,11 @@ const Dashboard: React.FC = () => {
   // saldo da conta ao fim de cada ponto: com períodos por mês faz uma requisição por mês,
   // por isso só com a opção ligada no card (pedido do usuário)
   const [mostrarSaldo, setMostrarSaldo] = useFlagSalva("dashboardSaldo");
+  const [agrupamento, setAgrupamento] = useOpcaoSalva<Agrupamento>(
+    "dashboardAgrupamento",
+    AGRUPAMENTOS.map((a) => a.valor),
+    "auto",
+  );
   const [curva, setCurva] = useOpcaoSalva<TipoCurva>(
     "dashboardCurva",
     CURVAS.map((c) => c.valor),
@@ -568,13 +584,14 @@ const Dashboard: React.FC = () => {
     filtros,
     linhaSaldo,
     ignoradas,
+    agrupamento,
     recargas,
   );
 
   const pontos = useMemo(() => {
-    const agrupados = agruparPorPeriodo(movimentacoes, inicio, fim);
+    const agrupados = agruparPorPeriodo(movimentacoes, inicio, fim, agrupamento);
     // início e fim de cada dia ou mês: o duplo clique abre a tela da conta nesse período
-    const { porMes, pontos: limites } = limitesDosPontos(inicio, fim);
+    const { porMes, pontos: limites } = limitesDosPontos(inicio, fim, agrupamento);
     const resultado = [];
     let acumulada = 0;
     for (let i = 0; i < agrupados.length; i++) {
@@ -591,7 +608,7 @@ const Dashboard: React.FC = () => {
       });
     }
     return resultado;
-  }, [movimentacoes, inicio, fim, saldo.saldos]);
+  }, [movimentacoes, inicio, fim, agrupamento, saldo.saldos]);
   const total = (chave: "entradas" | "saidas") =>
     pontos.reduce((soma, p) => soma + p[chave], 0);
   const sobra = total("entradas") - total("saidas");
@@ -776,6 +793,7 @@ const Dashboard: React.FC = () => {
           tipo={TIPO_MOVIMENTACAO.Despesa}
           inicio={inicio}
           fim={fim}
+          agrupamento={agrupamento}
           carregando={carregando}
           moeda={moeda}
           marcaEixo={marcaEixo}
@@ -796,6 +814,7 @@ const Dashboard: React.FC = () => {
           tipo={TIPO_MOVIMENTACAO.Receita}
           inicio={inicio}
           fim={fim}
+          agrupamento={agrupamento}
           carregando={carregando}
           moeda={moeda}
           marcaEixo={marcaEixo}
@@ -850,6 +869,14 @@ const Dashboard: React.FC = () => {
                 opcoes={FORMATOS_ENTRADAS_SAIDAS}
                 valor={formato}
                 setValor={setFormato}
+              />
+              {/* junto do "Só dias com movimentação" (pedido do usuário); vale também para as
+                  linhas por categoria */}
+              <SeletorFormato
+                opcoes={AGRUPAMENTOS}
+                valor={agrupamento}
+                setValor={setAgrupamento}
+                rotulo="Agrupar os gráficos"
               />
               <BotaoSerie
                 rotulo="Só dias com movimentação"

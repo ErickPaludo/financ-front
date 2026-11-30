@@ -20,6 +20,7 @@ export const NOVIDADES: Novidade[] = [
           "Dashboard: salve os filtros como cenário, no botão de marcador ao lado de Filtros, e aplique depois pelo seletor Cenário. Período de atalho, como Este mês, acompanha a data de hoje.",
           "Dashboard: no card Entradas e saídas, os cards Entradas, Saídas, Sobra e Saldo da conta mostram os valores do período. Clique num deles para mostrar ou esconder aquela linha; dá para combinar como quiser.",
           "Dashboard: escolha o tipo de curva do gráfico Entradas e saídas: Linear, Degrau ou Suavizada. As linhas ficaram mais grossas, sem os pontinhos, e o zero fica destacado.",
+          "Dashboard: no card Entradas e saídas, ao lado de Só dias com movimentação, escolha se os gráficos mostram o período por dia, por mês ou no automático, qualquer que seja o tamanho do período.",
           "Exportar e importar cenários (experimental): em Opções de usuário › Experimental, baixe num arquivo os cenários do Juros compostos e do Dashboard e importe em outro navegador. Cenário de mesmo nome é substituído. Para ligar: Opções de usuário › Experimental › Funções experimentais.",
           "Os cards, gráficos, listas e linhas das tabelas surgem um a um ao carregar.",
           "Os painéis ao lado do menu ficam com o fundo levemente transparente, e o fundo das telas fica mais desfocado.",

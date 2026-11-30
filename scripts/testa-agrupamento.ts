@@ -134,6 +134,29 @@ assert.deepEqual(
 );
 assert.equal(semCategoriasIgnoradas([comCats(1, 2)], []).length, 1); // nada ignorado: tudo igual
 
+// agrupamento escolhido: dias num período longo (com o ano, para não juntar o mesmo dia de anos
+// diferentes) e meses num período curto
+const diasLongos = agruparPorPeriodo(
+  [mov(0, 10, "2024-03-05T10:00"), mov(0, 20, "2025-03-05T10:00")],
+  "2024-03-01T00:00",
+  "2025-03-31T23:59",
+  "dia",
+);
+assert.equal(diasLongos.length, 396);
+assert.deepEqual(diasLongos.find((p) => p.rotulo === "05/03/24")?.entradas, 10);
+assert.deepEqual(diasLongos.find((p) => p.rotulo === "05/03/25")?.entradas, 20);
+assert.equal(limitesDosPontos("2024-03-01T00:00", "2025-03-31T23:59", "dia").porMes, false);
+const mesesCurtos = limitesDosPontos("2026-03-10T00:00", "2026-04-05T23:59", "mes");
+assert.equal(mesesCurtos.porMes, true);
+assert.deepEqual(mesesCurtos.pontos, [
+  { inicio: "2026-03-10T00:00", fim: "2026-03-31T23:59" },
+  { inicio: "2026-04-01T00:00", fim: "2026-04-05T23:59" },
+]);
+assert.deepEqual(
+  agruparPorPeriodo([mov(1, 5, "2026-03-20T10:00")], "2026-03-10T00:00", "2026-04-05T23:59", "mes"),
+  [{ rotulo: "03/2026", entradas: 0, saidas: 5 }, { rotulo: "04/2026", entradas: 0, saidas: 0 }],
+);
+
 // saldo: limites de cada ponto, cortados no período
 const ano = limitesDosPontos("2026-01-15T00:00", "2026-12-31T23:59");
 assert.equal(ano.porMes, true);

@@ -34,6 +34,11 @@ Esta versão traz o simulador de **Juros compostos**, com cenários salvos, e um
 - Novo seletor de **tipo de curva**, no modo linhas: **Linear** (padrão), **Degrau** (o valor fica igual até o próximo lançamento, como acontece de verdade com o saldo) e **Suavizada**. A escolha fica salva.
 - **Linhas mais grossas**, sem os pontinhos em cada dia, e mais valores no eixo da esquerda. O zero fica destacado, para ver quando a sobra ou o saldo ficam negativos.
 
+### Dashboard: ver por dia ou por mês
+- No card Entradas e saídas, ao lado de **Só dias com movimentação**, três botões escolhem como os gráficos se agrupam no tempo: **Automático** (por dia até 2 meses e por mês acima disso, como antes), **Por dia** e **Por mês**.
+- Vale para qualquer período: dá para ver um ano inteiro dia a dia, ou um mês curto como um ponto só. A escolha fica salva.
+- Vale para o gráfico Entradas e saídas (inclusive Saldo e Sobra) e para as linhas por categoria.
+
 ### Exportar e importar cenários (experimental)
 - Em **Opções de usuário › Experimental**, com as funções experimentais ligadas, a opção **Exportar e importar cenários** baixa num arquivo os cenários salvos do Juros compostos e do Dashboard.
 - **Importar cenários** lê esse arquivo, por exemplo em outro navegador ou computador, e junta aos cenários que você já tem. Um cenário com o mesmo nome é substituído pelo do arquivo.

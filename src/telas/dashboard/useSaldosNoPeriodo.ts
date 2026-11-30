@@ -10,6 +10,7 @@ import {
   type FiltrosMovimentacao,
 } from "../movimentacoes/filtrosUrl";
 import {
+  type Agrupamento,
   escondidasPor,
   limitesDosPontos,
   saldosAcumulados,
@@ -30,11 +31,15 @@ export function useSaldosNoPeriodo(
   filtros: FiltrosMovimentacao,
   ativo: boolean,
   ignoradas: number[],
+  agrupamento: Agrupamento,
   recargas = 0, // muda no botão Recarregar: busca o histórico de novo
 ) {
   const fins = useMemo(
-    () => limitesDosPontos(filtros.inicio, filtros.fim).pontos.map((p) => p.fim),
-    [filtros.inicio, filtros.fim],
+    () =>
+      limitesDosPontos(filtros.inicio, filtros.fim, agrupamento).pontos.map(
+        (p) => p.fim,
+      ),
+    [filtros.inicio, filtros.fim, agrupamento],
   );
   const rota = rotaMovimentacoes(idConta, filtros);
   const [historico, setHistorico] = useState<Historico>();
