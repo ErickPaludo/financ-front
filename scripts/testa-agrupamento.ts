@@ -5,8 +5,8 @@ import {
   agruparPorCategoria,
   agruparPorPeriodo,
   limitesDosPontos,
-  repetirSaldoAnterior,
-  saldosDiarios,
+  escondidasPor,
+  saldosAcumulados,
   saldosSemEscondidas,
   semCategoriasIgnoradas,
 } from "../src/telas/dashboard/agrupamento.ts";
@@ -145,18 +145,32 @@ const semana = limitesDosPontos("2026-03-01T00:00", "2026-03-03T12:00");
 assert.equal(semana.porMes, false);
 assert.deepEqual(semana.pontos.map((p) => p.fim), ["2026-03-01T23:59", "2026-03-02T23:59", "2026-03-03T12:00"]);
 
-// saldo por dia: volta a partir do saldo final (1000) tirando o que veio depois de cada dia
+// ignoradas tiradas do histórico inteiro: o saldo de uma data não depende do início do filtro
+// (relato: 2024 fechava em 10 mil e 2025 abria em 600 quando só as ignoradas do período saíam)
+const comCategoria = (tipo: number, valor: number, data: string, idCategoria: number) => ({
+  ...mov(tipo, valor, data),
+  categorias: [{ idCategoria }],
+});
+const historico = [
+  comCategoria(0, 10000, "2023-01-05T10:00", 1),
+  comCategoria(1, 9400, "2024-06-10T10:00", 2), // categoria 2 ignorada
+  comCategoria(1, 100, "2025-01-10T10:00", 1),
+];
+const fins2025 = ["2025-01-31T23:59"];
+assert.deepEqual(escondidasPor(historico, [2]).length, 1);
 assert.deepEqual(
-  saldosDiarios(
-    semana.pontos.map((p) => p.fim),
-    1000,
-    [mov(0, 300, "2026-03-02T10:00"), mov(1, 100, "2026-03-03T09:00")],
-  ),
-  [800, 1100, 1000], // dia 1: 1000 + 100 − 300; dia 2: 1000 + 100; dia 3: o final
+  saldosSemEscondidas(fins2025, saldosAcumulados(fins2025, historico), escondidasPor(historico, [2])),
+  [9900],
 );
 
-// mês sem movimento (404, sem saldo) repete o anterior; o primeiro sem anterior fica vazio
-assert.deepEqual(repetirSaldoAnterior([null, 10, null, null, 30]), [null, 10, 10, 10, 30]);
+// saldo por mês: soma o histórico até o fim de cada mês (mês sem movimento repete o anterior)
+assert.deepEqual(
+  saldosAcumulados(
+    ["2026-01-31T23:59", "2026-02-28T23:59", "2026-03-31T23:59"],
+    [mov(0, 1000, "2019-05-01T10:00"), mov(1, 200, "2026-01-10T09:00"), mov(0, 50, "2026-03-31T23:59")],
+  ),
+  [800, 800, 850],
+);
 
 // ignoradas: cada ponto desconta as escondidas até o fim dele
 assert.deepEqual(

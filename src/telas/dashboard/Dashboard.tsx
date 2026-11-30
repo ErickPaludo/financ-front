@@ -60,6 +60,7 @@ import {
   agruparCategoriasPorPeriodo,
   agruparPorCategoria,
   agruparPorPeriodo,
+  escondidasPor,
   limitesDosPontos,
   saldosSemEscondidas,
   semCategoriasIgnoradas,
@@ -539,12 +540,7 @@ const Dashboard: React.FC = () => {
   );
   // as que "Ignorar categorias" tirou inteiras (regra do dashboard: ficaram sem nenhuma categoria)
   const escondidas = useMemo(
-    () =>
-      (dados?.conteudo.movimentacaos ?? []).filter(
-        (mov) =>
-          mov.categorias.length > 0 &&
-          mov.categorias.every((c) => ignoradas.includes(c.idCategoria)),
-      ),
+    () => escondidasPor(dados?.conteudo.movimentacaos ?? [], ignoradas),
     [dados, ignoradas],
   );
   // saldo da conta ao fim de cada ponto: com períodos por mês faz uma requisição por mês,
@@ -571,8 +567,7 @@ const Dashboard: React.FC = () => {
     contaAtual.idConta,
     filtros,
     linhaSaldo,
-    dados,
-    escondidas,
+    ignoradas,
     recargas,
   );
 
@@ -626,14 +621,17 @@ const Dashboard: React.FC = () => {
     ocultos ? "••••" : formatarMoedaCompacta(valor);
 
   const cores = useCoresGrafico();
-  // saldo ao fim do período sem consulta extra: o da requisição normal, menos as escondidas
-  const saldoFinal = dados
+  // saldo ao fim do período: com a linha ligada, o último ponto dela (mesma conta do gráfico);
+  // senão, sem consulta extra, o da requisição normal menos as escondidas do período
+  const saldoFinal =
+    saldo.saldos?.at(-1) ??
+    (dados
     ? saldosSemEscondidas(
         [fim],
         [dados.conteudo.resumo.saldoRealProjetado],
         escondidas,
       )[0]
-    : null;
+    : null);
   const cardsSeries = [
     mostraEntradas && {
       rotulo: "Entradas",

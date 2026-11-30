@@ -53,6 +53,8 @@ Esta versão traz o simulador de **Juros compostos**, com cenários salvos, e um
 - O aviso de **nova versão** e de **app pronto para funcionar offline** agora aparece igual nos dois modos.
 - As confirmações de **Sair da conta** e de **Excluir cenário** passam a ter os botões **Sim** e **Não**, como as outras confirmações do app.
 - Dashboard: com o filtro de Tipo em Entrada ou Saída, o card Entradas e saídas não fica mais vazio por causa de uma escolha antiga de séries.
+- Dashboard: o **Saldo da conta** no gráfico Entradas e saídas carrega bem mais rápido em períodos longos. Antes, era uma consulta para cada mês; agora é uma só.
+- Dashboard: o **Saldo da conta** de uma data agora é o mesmo, qualquer que seja o período filtrado. Antes, com categorias ignoradas, o saldo mudava conforme o início do filtro (por exemplo, o fim de 2024 mostrava um valor e o começo de 2025, outro bem diferente). As categorias ignoradas passam a ser descontadas de todo o histórico da conta.
 
 ---
 
@@ -62,6 +64,7 @@ Esta versão traz o simulador de **Juros compostos**, com cenários salvos, e um
 |---|---|---|
 | Os cenários (Juros compostos e Dashboard) ficam só neste navegador | Para levar a outro computador ou celular, use Exportar e importar cenários (experimental) | Decisão desta versão |
 | Cenário do Dashboard com uma categoria que foi apagada | O filtro pode voltar vazio ao aplicar | Em observação |
-| Saldo e Sobra começam escondidos no gráfico Entradas e saídas | Com o saldo ligado, períodos longos fazem uma consulta por mês | Decisão do usuário |
+| Saldo e Sobra começam escondidos no gráfico Entradas e saídas | Com o saldo ligado, o Dashboard faz uma consulta a mais, com todo o histórico da conta | Decisão do usuário |
+| Saldo da conta no gráfico conta as movimentações a partir de 01/01/2000 | Lançamentos anteriores a 2000 ficam de fora do saldo | Em observação |
 | A curva Suavizada pode subir um pouco antes do dia do lançamento | Use Linear ou Degrau para ver o valor exato de cada dia | Em observação |
 | Demais itens da v1.0.5-alpha | — | Ver `RELEASE_NOTES_v1.0.5-alpha.md` |

@@ -149,6 +149,18 @@ export function semCategoriasIgnoradas<T extends Pick<Movimentacao, "categorias"
   });
 }
 
+// As que "Ignorar categorias" tira inteiras (ficaram sem nenhuma categoria)
+export function escondidasPor<T extends Pick<Movimentacao, "categorias">>(
+  movimentacoes: T[],
+  ignoradas: number[],
+) {
+  return movimentacoes.filter(
+    (mov) =>
+      mov.categorias.length > 0 &&
+      mov.categorias.every((c) => ignoradas.includes(c.idCategoria)),
+  );
+}
+
 // Linha de saldo do "Entradas e saídas": início e fim de cada ponto do eixo (o dia, ou o mês),
 // cortados no período do filtro. Os fins são FORMATO_DATA_HORA e comparam como texto.
 export function limitesDosPontos(inicio: string, fim: string) {
@@ -172,26 +184,16 @@ export function limitesDosPontos(inicio: string, fim: string) {
 const comSinal = ({ tipo, valor }: Pick<Movimentacao, "tipo" | "valor">) =>
   tipo === 0 ? valor : -valor;
 
-// Saldo ao fim de cada dia a partir do saldo do fim do período (o da API): volta tirando o que
-// aconteceu depois de cada dia. Vale porque a API dá o saldo até a data final do filtro.
-export function saldosDiarios(
+// Saldo ao fim de cada ponto somando o histórico inteiro (desde INICIO_HISTORICO) até ele.
+// Supõe que a conta começa em zero e não tem movimentação antes de 2000.
+export function saldosAcumulados(
   fins: string[],
-  saldoFinal: number,
   movimentacoes: Pick<Movimentacao, "tipo" | "valor" | "dthrMovimentacao">[],
 ) {
-  return fins.map((fimDia) =>
+  return fins.map((fimPonto) =>
     movimentacoes
-      .filter((mov) => dataHoraLocal(mov.dthrMovimentacao) > fimDia)
-      .reduce((saldo, mov) => saldo - comSinal(mov), saldoFinal),
-  );
-}
-
-// Mês sem nenhuma movimentação: a API responde 404 e não manda saldo. Sem movimento o saldo não
-// muda, então repete o do ponto anterior (o primeiro, sem anterior, fica vazio).
-export function repetirSaldoAnterior(saldos: (number | null)[]) {
-  return saldos.reduce<(number | null)[]>(
-    (lista, saldo) => [...lista, saldo ?? lista.at(-1) ?? null],
-    [],
+      .filter((mov) => dataHoraLocal(mov.dthrMovimentacao) <= fimPonto)
+      .reduce((saldo, mov) => saldo + comSinal(mov), 0),
   );
 }
 

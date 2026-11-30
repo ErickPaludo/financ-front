@@ -10,88 +10,74 @@ import {
   type FiltrosMovimentacao,
 } from "../movimentacoes/filtrosUrl";
 import {
+  escondidasPor,
   limitesDosPontos,
-  repetirSaldoAnterior,
-  saldosDiarios,
+  saldosAcumulados,
   saldosSemEscondidas,
 } from "./agrupamento";
 
-type Mensais = { rota: string; saldos: (number | null)[]; erro: string | null };
+// Começo do histórico da conta para o saldo (pedido do usuário)
+const INICIO_HISTORICO = "2000-01-01T00:00";
 
-// Por mês, o saldo de cada mês menos o último: uma requisição por vez (a API é pesada), só os
-// mesmos filtros com o período cortado no mês. O último é o da requisição normal.
-async function buscarMensais(
-  idConta: number,
-  filtros: FiltrosMovimentacao,
-  pontos: { inicio: string; fim: string }[],
-  cancelado: () => boolean,
-) {
-  const saldos: (number | null)[] = [];
-  for (const ponto of pontos) {
-    if (cancelado()) break;
-    const resposta = await Conecta<GetMovimentacoes>(
-      rotaMovimentacoes(idConta, { ...filtros, ...ponto }),
-      "GET",
-    );
-    // 404 = mês sem movimentação: sem saldo, repete o anterior
-    if (!resposta.sucesso && resposta.status !== 404)
-      return {
-        saldos,
-        erro: resposta.erro ?? "Não foi possível carregar o saldo.",
-      };
-    saldos.push(resposta.dados?.conteudo.resumo.saldoRealProjetado ?? null);
-  }
-  return { saldos, erro: null };
-}
+type Historico = { rota: string; movimentacoes: Movimentacao[]; erro: string | null };
 
-// Saldo da conta ao fim de cada ponto do gráfico "Entradas e saídas" (só com a opção ligada).
-// Por dia: sai da requisição normal, voltando a partir do saldo final, sem chamadas a mais.
-// Por mês: uma requisição por mês (pedido do usuário), menos o último.
+// Saldo da conta ao fim de cada ponto (dia ou mês) do gráfico "Entradas e saídas", só com a opção
+// ligada: uma requisição a mais, de 2000 até o fim do filtro, e soma tudo até o fim de cada ponto.
+// As ignoradas saem do histórico inteiro, não só do período: senão o saldo de uma mesma data
+// mudava conforme o início do filtro (relato do usuário: 2024 fechava em 10 mil e 2025 abria em 600).
 export function useSaldosNoPeriodo(
   idConta: number,
   filtros: FiltrosMovimentacao,
   ativo: boolean,
-  dados: GetMovimentacoes | undefined,
-  escondidas: Movimentacao[], // as que "Ignorar categorias" tirou inteiras
-  recargas = 0, // muda no botão Recarregar: busca os meses de novo
+  ignoradas: number[],
+  recargas = 0, // muda no botão Recarregar: busca o histórico de novo
 ) {
-  const { porMes, pontos } = useMemo(
-    () => limitesDosPontos(filtros.inicio, filtros.fim),
+  const fins = useMemo(
+    () => limitesDosPontos(filtros.inicio, filtros.fim).pontos.map((p) => p.fim),
     [filtros.inicio, filtros.fim],
   );
   const rota = rotaMovimentacoes(idConta, filtros);
-  const [mensais, setMensais] = useState<Mensais>();
+  const [historico, setHistorico] = useState<Historico>();
 
   useEffect(() => {
-    if (!ativo || !porMes) return;
+    if (!ativo) return;
     let cancelado = false;
-    buscarMensais(idConta, filtros, pontos.slice(0, -1), () => cancelado).then(
-      (resultado) => {
-        if (!cancelado) setMensais({ rota, ...resultado });
-      },
-    );
+    Conecta<GetMovimentacoes>(
+      rotaMovimentacoes(idConta, { ...filtros, inicio: INICIO_HISTORICO }),
+      "GET",
+    ).then((resposta) => {
+      if (cancelado) return;
+      // 404 = nenhuma movimentação no histórico: saldo zero
+      const erro =
+        !resposta.sucesso && resposta.status !== 404
+          ? (resposta.erro ?? "Não foi possível carregar o saldo.")
+          : null;
+      setHistorico({
+        rota,
+        movimentacoes: resposta.dados?.conteudo.movimentacaos ?? [],
+        erro,
+      });
+    });
     return () => {
       cancelado = true;
     };
-  }, [ativo, porMes, idConta, filtros, pontos, rota, recargas]);
+  }, [ativo, idConta, filtros, rota, recargas]);
 
-  if (!ativo || !dados) return { saldos: null, carregando: false, erro: null };
-  const saldoFinal = dados.conteudo.resumo.saldoRealProjetado;
-  const fins = pontos.map((p) => p.fim);
-  let saldos: (number | null)[];
-  if (porMes) {
-    // resposta de outro período (ou ainda buscando): não mistura
-    if (mensais?.rota !== rota)
-      return { saldos: null, carregando: true, erro: null };
-    if (mensais.erro)
-      return { saldos: null, carregando: false, erro: mensais.erro };
-    saldos = repetirSaldoAnterior([...mensais.saldos, saldoFinal]);
-  } else {
-    saldos = saldosDiarios(fins, saldoFinal, dados.conteudo.movimentacaos);
-  }
-  return {
-    saldos: saldosSemEscondidas(fins, saldos, escondidas),
-    carregando: false,
-    erro: null,
-  };
+  const atual = ativo && historico?.rota === rota ? historico : undefined;
+  const saldos = useMemo(
+    () =>
+      atual && !atual.erro
+        ? saldosSemEscondidas(
+            fins,
+            saldosAcumulados(fins, atual.movimentacoes),
+            escondidasPor(atual.movimentacoes, ignoradas),
+          )
+        : null,
+    [atual, fins, ignoradas],
+  );
+
+  if (!ativo) return { saldos: null, carregando: false, erro: null };
+  // resposta de outro período (ou ainda buscando): não mistura
+  if (!atual) return { saldos: null, carregando: true, erro: null };
+  return { saldos, carregando: false, erro: atual.erro };
 }

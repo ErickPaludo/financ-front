@@ -32,6 +32,8 @@ export const NOVIDADES: Novidade[] = [
           "Janelas, menus e avisos agora seguem o modo claro ou escuro; antes, no escuro, alguns saíam num cinza fora das cores do app.",
           "Sair da conta e Excluir cenário agora confirmam com Sim e Não, como as outras confirmações.",
           "Dashboard: com o filtro de Tipo em Entrada ou Saída, o gráfico Entradas e saídas não fica mais vazio.",
+          "Dashboard: o Saldo da conta no gráfico Entradas e saídas carrega bem mais rápido em períodos longos.",
+          "Dashboard: o Saldo da conta de uma data agora é o mesmo em qualquer período filtrado; antes, com categorias ignoradas, o fim de um ano e o começo do seguinte podiam mostrar valores bem diferentes.",
         ],
       },
     ],
