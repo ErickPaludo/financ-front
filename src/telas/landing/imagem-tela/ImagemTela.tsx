@@ -6,12 +6,11 @@ import { estiloHover } from "../estilosLanding";
 export type Imagem = { src: string; alt: string };
 
 // Captura de tela clicável: `onAbrir` mostra ampliada (Dialog da Landing).
-const ImagemTela: React.FC<Imagem & { onAbrir: (img: Imagem) => void; className?: string; carregarDepois?: boolean }> = ({
+const ImagemTela: React.FC<Imagem & { onAbrir: (img: Imagem) => void; className?: string }> = ({
   src,
   alt,
   onAbrir,
   className,
-  carregarDepois,
 }) => (
   <ButtonBase
     className={className}
@@ -30,7 +29,6 @@ const ImagemTela: React.FC<Imagem & { onAbrir: (img: Imagem) => void; className?
       component="img"
       src={src}
       alt={alt}
-      loading={carregarDepois ? "lazy" : undefined}
       sx={{
         display: "block",
         width: "100%",

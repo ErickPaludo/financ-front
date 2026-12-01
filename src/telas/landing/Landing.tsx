@@ -18,7 +18,8 @@ import { estiloHover, estiloSubtitulo, estiloTextoApoio, estiloTituloSecao } fro
 import "./Landing.css";
 
 const CHIP_EXPERIMENTAL = (
-  <Chip label="Experimental" size="small" color="warning" variant="outlined" sx={{ ml: 1, height: 20 }} />
+  // span: o chip fica dentro do <p> do benefício, e <div> dentro de <p> é HTML inválido
+  <Chip component="span" label="Experimental" size="small" color="warning" variant="outlined" sx={{ ml: 1, height: 20 }} />
 );
 
 const BotaoCriarConta = () => (
@@ -80,6 +81,8 @@ const Landing: React.FC = () => {
           sx={{
             height: "100%",
             overflowY: "auto",
+            // a imagem arrastada no carrossel passa da borda: sem isso aparecia rolagem lateral
+            overflowX: "hidden",
             scrollBehavior: "smooth",
             "@media (prefers-reduced-motion: reduce)": { scrollBehavior: "auto" },
           }}
@@ -145,7 +148,7 @@ const Landing: React.FC = () => {
                   sx={{ gap: { xs: 2.5, md: 5 }, alignItems: "center" }}
                 >
                   <Box sx={{ flex: "0 0 auto", width: { xs: "100%", md: "58%" } }}>
-                    <ImagemTela {...imagem(t.captura)} carregarDepois onAbrir={abrir} />
+                    <ImagemTela {...imagem(t.captura)} onAbrir={abrir} />
                   </Box>
                   <Box>
                     <Typography component="h3" sx={estiloSubtitulo}>
@@ -174,7 +177,7 @@ const Landing: React.FC = () => {
               }}
             >
               {TELAS_CELULAR.map((c) => (
-                <ImagemTela key={c.alt} {...imagem(c)} carregarDepois className="surgir-ao-rolar" onAbrir={abrir} />
+                <ImagemTela key={c.alt} {...imagem(c)} className="surgir-ao-rolar" onAbrir={abrir} />
               ))}
             </Box>
           </Secao>

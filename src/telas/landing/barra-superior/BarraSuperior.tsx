@@ -22,6 +22,7 @@ const BarraSuperior: React.FC<{ escuro: boolean; alternarModo: () => void }> = (
   const [ancora, setAncora] = useState<HTMLElement | null>(null);
   const fecharMenu = () => setAncora(null);
   const proximoModo = escuro ? "claro" : "escuro";
+  const iconeModo = escuro ? <LightModeOutlined /> : <DarkModeOutlined />;
 
   return (
     <AppBar
@@ -57,13 +58,19 @@ const BarraSuperior: React.FC<{ escuro: boolean; alternarModo: () => void }> = (
             ))}
           </Stack>
 
-          <IconButton onClick={alternarModo} aria-label={`Ativar modo ${proximoModo}`} title={`Ativar modo ${proximoModo}`}>
-            {escuro ? <LightModeOutlined /> : <DarkModeOutlined />}
+          {/* até sm o modo vai para o menu: logo + nome + Criar conta + menu já ocupam a largura toda */}
+          <IconButton
+            onClick={alternarModo}
+            aria-label={`Ativar modo ${proximoModo}`}
+            title={`Ativar modo ${proximoModo}`}
+            sx={{ display: { xs: "none", sm: "inline-flex" } }}
+          >
+            {iconeModo}
           </IconButton>
           <Button component={RouterLink} to="/login" color="inherit" sx={{ display: { xs: "none", sm: "inline-flex" } }}>
             Entrar
           </Button>
-          <Button component={RouterLink} to="/registrar" variant="contained">
+          <Button component={RouterLink} to="/registrar" variant="contained" sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
             Criar conta
           </Button>
 
@@ -79,6 +86,16 @@ const BarraSuperior: React.FC<{ escuro: boolean; alternarModo: () => void }> = (
             ))}
             <MenuItem component={RouterLink} to="/login" sx={{ display: { sm: "none" } }}>
               Entrar
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                fecharMenu();
+                alternarModo();
+              }}
+              sx={{ display: { sm: "none" }, gap: 1 }}
+            >
+              {iconeModo}
+              Modo {proximoModo}
             </MenuItem>
           </Menu>
         </Toolbar>
