@@ -21,6 +21,7 @@ export const NOVIDADES: Novidade[] = [
           "Tela da conta: com Ver detalhes ligado, Resto período, Entradas realizadas e Saídas realizadas aparecem em linhas, uma abaixo da outra, com os pendentes em verde ou vermelho e os projetados em azul.",
           "Tela da conta: cada transação tem um botão de três pontos com Concluir (ou Extornar), Alterar, Copiar e Deletar. Deletar pede confirmação.",
           "No cadastro de uma transação, o botão Nova categoria cria a categoria ali mesmo, sem perder o que você já preencheu, e já deixa a nova marcada.",
+          "Filtros: novo atalho de período Mês até hoje, do dia 1 do mês até hoje, na tela da conta e no Dashboard.",
           "Tela inicial: o resumo do topo ganhou o mesmo visual da tela da conta.",
           "Dashboard: o gráfico Entradas e saídas vem primeiro, e todos os gráficos têm o botão Maximizar, que mostra o gráfico em tela cheia ao lado do menu, com os filtros no topo. Esc ou Restaurar voltam.",
           "Dashboard: no celular, os botões do gráfico Entradas e saídas ficam todos numa mesma linha.",
@@ -30,6 +31,7 @@ export const NOVIDADES: Novidade[] = [
         titulo: "Mudanças",
         icone: "sync_alt",
         itens: [
+          "Dashboard: Limpar tudo nos filtros também tira da barra os atalhos de categorias ignoradas, inclusive os que vieram de um cenário.",
           "Clicar numa transação da tabela não abre mais nada: as ações ficam no botão de três pontos.",
           "Dashboard: os gráficos por categoria agora são só em pizza; o modo Linhas no período foi removido.",
           "Tela da conta: o Projetado abaixo do saldo atual considera o período filtrado, e o card separado de Saldo projetado saiu.",

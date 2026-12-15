@@ -108,6 +108,14 @@ export const atalhosPeriodo = (hoje = dayjs()) => [
     },
   },
   { rotulo: "Este mês", periodo: periodoDoMes(hoje) },
+  // do dia 1 até o fim de hoje (pedido do usuário)
+  {
+    rotulo: "Mês até hoje",
+    periodo: {
+      inicio: dataHoraLocal(hoje.startOf("month")),
+      fim: dataHoraLocal(hoje.endOf("day")),
+    },
+  },
   { rotulo: "Mês passado", periodo: periodoDoMes(hoje.subtract(1, "month")) },
   { rotulo: "Próximo mês", periodo: periodoDoMes(hoje.add(1, "month")) },
   {

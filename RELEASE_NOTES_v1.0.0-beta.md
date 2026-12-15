@@ -42,6 +42,10 @@ Esta é a primeira versão **beta** do app, que passa a se chamar **Financ Hub**
 - No cadastro (e na edição) de uma transação, abaixo de **Categorias**, o botão **Nova categoria** cria uma categoria ali mesmo, com nome e cor.
 - O que você já tinha preenchido na transação continua lá, e a categoria nova já fica marcada.
 
+### Filtros: Mês até hoje
+- Novo atalho de período **Mês até hoje**: do dia 1 do mês até o fim de hoje. Fica ao lado de **Este mês**, nos filtros da tela da conta e do Dashboard.
+- Num cenário do Dashboard, ele acompanha a data: o cenário salvo hoje, aberto amanhã, já inclui o dia de amanhã.
+
 ### Tela inicial
 - O resumo do topo (Patrimônio total, Projetado, Receitas e Despesas pendentes) ganhou o mesmo visual da faixa da tela da conta.
 
@@ -55,6 +59,7 @@ Esta é a primeira versão **beta** do app, que passa a se chamar **Financ Hub**
 
 ## 2. Mudanças
 
+- No Dashboard, **Limpar tudo** nos filtros agora também tira da barra os atalhos de categorias ignoradas, inclusive os que vieram de um cenário.
 - **Clicar numa transação da tabela não abre mais nada.** As ações ficam no botão de três pontos.
 - No Dashboard, os gráficos **Saídas por categoria** e **Entradas por categoria** são só em **pizza**. O modo **Linhas no período** foi removido.
 - O topo da tela da conta não mostra mais o **Saldo projetado** da conta como um card separado. O **Projetado** que aparece abaixo do saldo atual considera o período filtrado (veja a tabela de limitações).
