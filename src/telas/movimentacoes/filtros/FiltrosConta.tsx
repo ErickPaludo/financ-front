@@ -279,6 +279,10 @@ const FiltrosConta: React.FC<PropFiltrosConta> = ({
           filtros={filtros}
           {...locais}
           setIgnoradas={setIgnoradasPainel}
+          // "Limpar tudo" tira também os atalhos de ignoradas da barra, inclusive os já
+          // desligados (relato do usuário: os que vieram de um cenário continuavam na barra)
+          atalhosParaLimpar={comAtalhos ? atalhos.length : 0}
+          limparAtalhos={() => setAtalhosIgnoradas?.([])}
           rodape={rodape}
           onPesquisar={(rascunho) => {
             // sem mudança, não busca de novo
@@ -298,6 +302,8 @@ type PropPainelFiltros = Omit<
 > & {
   itensCategoria: Categoria[];
   onPesquisar: (rascunho: FiltrosMovimentacao) => void;
+  atalhosParaLimpar?: number; // atalhos de ignoradas na barra (só o Dashboard tem)
+  limparAtalhos?: () => void;
 };
 
 // Conteúdo da gaveta: edita um rascunho, e só "Pesquisar" aplica (uma busca na API, em vez de
@@ -308,6 +314,8 @@ const PainelFiltros: React.FC<PropPainelFiltros> = ({
   filtros: filtrosAtuais,
   rodape,
   onPesquisar,
+  atalhosParaLimpar = 0,
+  limparAtalhos,
   ...locais
 }) => {
   const { busca = "", setBusca, ignoradas = [], setIgnoradas } = locais;
@@ -332,6 +340,7 @@ const PainelFiltros: React.FC<PropPainelFiltros> = ({
     });
     setBusca?.("");
     setIgnoradas?.([]);
+    limparAtalhos?.(); // depois: o setIgnoradas também mexe nos atalhos
   };
 
   return (
@@ -347,7 +356,7 @@ const PainelFiltros: React.FC<PropPainelFiltros> = ({
         </Typography>
         <Button
           variant="text"
-          disabled={ativos.length === 0}
+          disabled={ativos.length === 0 && atalhosParaLimpar === 0}
           onClick={limparTudo}
         >
           Limpar tudo
