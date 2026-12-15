@@ -1,19 +1,5 @@
 import { useContext, useState } from "react";
-import {
-  Alert,
-  Avatar,
-  Box,
-  Button,
-  Divider,
-  Icon,
-  List,
-  ListItem,
-  Snackbar,
-  Stack,
-  Tab,
-  Tabs,
-  Typography,
-} from "@mui/material";
+import { Avatar, Box, Button, Divider, Icon, List, ListItem, Stack, Tab, Tabs, Typography } from "@mui/material";
 
 import Conecta from "../../services/api/apiConnect";
 import type {
@@ -28,13 +14,10 @@ import { useBuscaApi } from "../../hooks/useBuscaApi";
 import { useContasMestre } from "../../hooks/useContasMestre";
 import Modal from "../modal/Modal";
 import CadConvite from "./CadConvite";
-import {
-  CabecalhoPainel,
-  DetalhePainel,
-  EstadoLista,
-} from "../painel-lateral/PainelLateral";
+import { CabecalhoPainel, DetalhePainel, EstadoLista } from "../painel-lateral/PainelLateral";
 import { formatarData, iniciais } from "../../utils/formatacao";
 import { iconePermissao, nomePermissao } from "../../utils/permissao";
+import AvisoFlutuante from "../aviso-flutuante/AvisoFlutuante";
 
 type Aba = "recebidos" | "enviados";
 
@@ -202,15 +185,12 @@ const PainelConvites: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         />
       </Modal>
 
-      <Snackbar
-        open={conviteEnviado}
-        autoHideDuration={4000}
+      <AvisoFlutuante
+        aviso={
+          conviteEnviado ? { tipo: "success", texto: "Convite enviado" } : null
+        }
         onClose={() => setConviteEnviado(false)}
-      >
-        <Alert severity="success" onClose={() => setConviteEnviado(false)}>
-          Convite enviado
-        </Alert>
-      </Snackbar>
+      />
 
       {confirmacao && (
         <MsgBox

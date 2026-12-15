@@ -44,6 +44,7 @@ import type { ModoCor } from "../../tema";
 import logoAzul from "../../assets/pldprojects-logo-azul.svg";
 import { ehTelaDaConta } from "../../utils/rotas";
 import logoBranca from "../../assets/pldprojects-logo-azul-clara.svg";
+import { lerSalvo, salvar } from "../../utils/armazenamento";
 
 const LARGURA = 260;
 const LARGURA_RECOLHIDA = 68;
@@ -108,13 +109,6 @@ type OpcoesBotao = {
 
 // versão do app cujas novidades o usuário já abriu
 const CHAVE_VERSAO_VISTA = "versaoVista";
-const lerVersaoVista = () => {
-  try {
-    return localStorage.getItem(CHAVE_VERSAO_VISTA);
-  } catch {
-    return null;
-  }
-};
 
 type PropBarraLateral = {
   modo: ModoCor;
@@ -147,7 +141,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
   const [painel, setPainel] = useState<Painel | null>(null);
   // lido ao montar (login ou recarregar): versão nova destaca o botão Novidades
   const [novidadesNaoVistas, setNovidadesNaoVistas] = useState(
-    () => lerVersaoVista() !== __APP_VERSION__,
+    () => lerSalvo(CHAVE_VERSAO_VISTA) !== __APP_VERSION__,
   );
   // Subtópicos da conta atual (Dashboard, Membros): fechados, mas ao entrar na tela da
   // conta abrem para mostrar as opções e fecham sozinhos depois de 3s, se ninguém clicar neles.
@@ -313,7 +307,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
     <Box
       component="img"
       src={modo === "claro" ? logoAzul : logoBranca}
-      alt="" // decorativa: o nome FinancHub está ao lado
+      alt="" // decorativa: o nome Financ Hub está ao lado
       sx={{
         width: tamanho,
         height: tamanho,
@@ -331,7 +325,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
         component={RouterLink}
         to="/"
         onClick={aoNavegar}
-        aria-label="FinancHub: ir para a tela inicial"
+        aria-label="Financ Hub: ir para a tela inicial"
         sx={{
           height: 100,
           px: 1.5,
@@ -349,7 +343,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
               noWrap
               sx={{ fontSize: 17, fontWeight: 700, color: barra.titulo }}
             >
-              FinancHub
+              Financ Hub
             </Typography>
             <Typography noWrap sx={{ fontSize: 11, color: barra.apoio }}>
               Gestão Inteligente
@@ -518,11 +512,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
             () => {
               alternarPainel("novidades");
               setNovidadesNaoVistas(false);
-              try {
-                localStorage.setItem(CHAVE_VERSAO_VISTA, __APP_VERSION__);
-              } catch {
-                // storage bloqueado: o destaque volta ao recarregar
-              }
+              salvar(CHAVE_VERSAO_VISTA, __APP_VERSION__); // sem storage, o destaque volta ao recarregar
             },
             {
               selecionado: painel === "novidades",
@@ -734,7 +724,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
                 textDecoration: "none",
               }}
             >
-              FinancHub
+              Financ Hub
             </Typography>
             <IconButton
               color="inherit"

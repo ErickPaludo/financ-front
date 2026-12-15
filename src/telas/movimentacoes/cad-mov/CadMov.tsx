@@ -1,12 +1,9 @@
 import { useContext, useRef, useState } from "react";
-import { Alert, Button, Stack } from "@mui/material";
+import { Alert, Button, Icon, Stack } from "@mui/material";
 
-import Conecta from "../../../services/api/apiConnect";
 import {
-  alterarCategoriasMovimentacao,
   cadastrarMovimentacao,
-  materializarMovimentacao,
-  mesmasCategorias,
+  editarMovimentacao,
 } from "../../../services/movimentacoes/movimentacaoService";
 import {
   TIPO_MOVIMENTACAO,
@@ -16,6 +13,10 @@ import {
 import type { MovimentacaoPatch } from "../../../models/movimentacoes/MovimentacaoPatch";
 import { ContaContext } from "../../../contexts/ContaContext";
 import { useCategorias } from "../../../hooks/useCategorias";
+import Conecta from "../../../services/api/apiConnect";
+import type { CategoriaResponse } from "../../../models/categorias/Categoria";
+import NovaCategoriaForm from "../../categorias/nova-categoria/NovaCategoriaForm";
+import { normalizarNome } from "../../../utils/formatacao";
 import { useEnvioFormulario } from "../../../hooks/useEnvioFormulario";
 import CampoTexto from "../../../props/campo-texto/CampoTexto";
 import CampoDataHora from "../../../props/campo-data-hora/CampoDataHora";
@@ -30,6 +31,7 @@ import {
   datasMensais,
   paraIsoUtc,
 } from "../../../utils/formatacao";
+import BotaoEnviar from "../../../props/botao-enviar/BotaoEnviar";
 
 interface PropCadMov {
   // no cadastro, recebe a movimentação criada (se a API devolveu) para a tela incluir sem buscar de novo
@@ -42,7 +44,9 @@ interface PropCadMov {
 // então o estado já começa com os dados da movimentação editada.
 const CadMov: React.FC<PropCadMov> = ({ onClose, movimentacao: mov }) => {
   const { conta } = useContext(ContaContext);
-  const { categorias } = useCategorias(conta!.idConta);
+  const { categorias, buscarCategorias } = useCategorias(conta!.idConta);
+  // nova categoria aqui mesmo: sair para a gaveta de categorias perdia o que foi digitado
+  const [criandoCategoria, setCriandoCategoria] = useState(false);
   const edicao = Boolean(mov);
 
   const [tipo, setTipo] = useState<number>(
@@ -62,6 +66,22 @@ const CadMov: React.FC<PropCadMov> = ({ onClose, movimentacao: mov }) => {
   const [categoriasSelecionadas, setCategoriasSelecionadas] = useState<
     number[]
   >(() => mov?.categorias.map((cat) => cat.idCategoria) ?? []);
+
+  // cria, atualiza a lista e já marca a nova (achada pelo nome: o POST não devolve o id)
+  const criarCategoria = async (corpo: { nome: string; cor: string }) => {
+    const rota = `/Contas/${conta!.idConta}/Categorias`;
+    const resposta = await Conecta<string>(rota, "POST", corpo);
+    if (!resposta.sucesso)
+      return resposta.erro ?? "Não foi possível criar a categoria";
+    const lista = await Conecta<CategoriaResponse>(rota, "GET");
+    const nova = lista.dados?.conteudo.find(
+      (c) => normalizarNome(c.nome) === normalizarNome(corpo.nome),
+    );
+    if (nova)
+      setCategoriasSelecionadas((atuais) => [...atuais, nova.idCategoria]);
+    buscarCategorias();
+    setCriandoCategoria(false);
+  };
 
   // repetir: uma transação por mês a partir da data, uma requisição cada
   const repeticao = useRepeticao(dataMovimentacao);
@@ -120,16 +140,8 @@ const CadMov: React.FC<PropCadMov> = ({ onClose, movimentacao: mov }) => {
     });
   };
 
+  // a virtual (gerada por agendamento) é materializada antes, no serviço
   const editar = async (mov: Movimentacao) => {
-    // movimentação virtual (gerada por agendamento) precisa existir antes do PATCH
-    let idMov = mov.id;
-    if (idMov === 0) {
-      const materializada = await materializarMovimentacao(mov);
-      if (!materializada.sucesso || !materializada.dados)
-        return materializada.erro ?? "Erro ao materializar movimentação.";
-      idMov = materializada.dados.valor.id;
-    }
-
     // só vai o que mudou
     const dataMovUtc = paraIsoUtc(dataMovimentacao);
     const dataConclusaoUtc = paraIsoUtc(dataConclusao);
@@ -144,23 +156,8 @@ const CadMov: React.FC<PropCadMov> = ({ onClose, movimentacao: mov }) => {
           ? dataConclusaoUtc
           : null,
     };
-    const resposta = await Conecta<string>(
-      `Contas/Movimentacoes/${idMov}/Alterar`,
-      "PATCH",
-      corpo,
-    );
-    if (!resposta.sucesso)
-      return resposta.erro ?? "Erro ao editar movimentação.";
-
-    const categoriasOriginais = mov.categorias.map((cat) => cat.idCategoria);
-    if (!mesmasCategorias(categoriasOriginais, categoriasSelecionadas)) {
-      const respostaCategorias = await alterarCategoriasMovimentacao(
-        idMov,
-        categoriasSelecionadas,
-      );
-      if (!respostaCategorias.sucesso)
-        return respostaCategorias.erro ?? "Erro ao alterar categorias.";
-    }
+    const erro = await editarMovimentacao(mov, corpo, categoriasSelecionadas);
+    if (erro) return erro;
     onClose();
   };
 
@@ -199,6 +196,23 @@ const CadMov: React.FC<PropCadMov> = ({ onClose, movimentacao: mov }) => {
         setSelecionados={setCategoriasSelecionadas}
         rotulo="Categorias"
       />
+      {criandoCategoria ? (
+        <NovaCategoriaForm
+          aninhado
+          categorias={categorias}
+          onCriar={criarCategoria}
+          onCancelar={() => setCriandoCategoria(false)}
+        />
+      ) : (
+        <Button
+          size="small"
+          startIcon={<Icon>add</Icon>}
+          onClick={() => setCriandoCategoria(true)}
+          sx={{ alignSelf: "flex-start", mt: -0.5 }}
+        >
+          Nova categoria
+        </Button>
+      )}
 
       <CampoDataHora
         rotulo="Data movimentação"
@@ -231,20 +245,11 @@ const CadMov: React.FC<PropCadMov> = ({ onClose, movimentacao: mov }) => {
 
       {envio.erro && <Alert severity="error">{envio.erro}</Alert>}
 
-      <Button
-        type="submit"
-        variant="contained"
-        fullWidth
-        disabled={envio.enviando}
-      >
-        {edicao
-          ? envio.enviando
-            ? "Editando..."
-            : "Editar"
-          : envio.enviando
-            ? "Cadastrando..."
-            : "Cadastrar"}
-      </Button>
+      <BotaoEnviar
+        enviando={envio.enviando}
+        rotulo={edicao ? "Editar" : "Cadastrar"}
+        rotuloEnviando={edicao ? "Editando..." : "Cadastrando..."}
+      />
     </Stack>
   );
 };

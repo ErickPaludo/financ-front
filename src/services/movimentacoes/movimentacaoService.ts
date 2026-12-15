@@ -39,12 +39,17 @@ export const mesmasCategorias = (a: number[], b: number[]) => {
   return ordenadas(a) === ordenadas(b);
 };
 
-// Ação de uma movimentação da lista (exclusão, conclusão, extorno em massa). A virtual (de
-// agendamento) vira real antes, como no popup da linha. Devolve a mensagem de erro, ou nada.
+// chamado com a movimentação real assim que a virtual é materializada: quem guarda a real
+// não materializa de novo (duplicando) se a ação falhar e o usuário tentar outra vez
+type AoMaterializar = (real: Movimentacao) => void;
+
+// Ação numa movimentação (tela e ações em massa). A virtual (de agendamento) vira real antes.
+// Devolve a mensagem de erro, ou nada.
 const naMovimentacao = async (
   mov: Movimentacao,
   acao: (idMov: number) => Promise<ApiResult<unknown>>,
   erroPadrao: string,
+  aoMaterializar?: AoMaterializar,
 ) => {
   let idMov = mov.id;
   if (idMov === 0) {
@@ -52,22 +57,31 @@ const naMovimentacao = async (
     if (!materializada.sucesso || !materializada.dados)
       return materializada.erro ?? "Erro ao materializar movimentação.";
     idMov = materializada.dados.valor.id;
+    aoMaterializar?.(materializada.dados.valor);
   }
   const resposta = await acao(idMov);
   if (!resposta.sucesso) return resposta.erro ?? erroPadrao;
 };
 
-export const removerMovimentacao = (mov: Movimentacao) =>
+const alterar = (id: number, corpo: MovimentacaoPatch) =>
+  Conecta<string>(`Contas/Movimentacoes/${id}/Alterar`, "PATCH", corpo);
+
+export const removerMovimentacao = (
+  mov: Movimentacao,
+  aoMaterializar?: AoMaterializar,
+) =>
   naMovimentacao(
     mov,
     (id) => Conecta<string>(`/Contas/Movimentacoes/${id}/Remover`, "DELETE"),
     "Não foi possível excluir a movimentação.",
+    aoMaterializar,
   );
 
 // dthrConclusao em ISO UTC
 export const concluirMovimentacao = (
   mov: Movimentacao,
   dthrConclusao: string,
+  aoMaterializar?: AoMaterializar,
 ) =>
   naMovimentacao(
     mov,
@@ -76,6 +90,7 @@ export const concluirMovimentacao = (
         dthrConclusao,
       }),
     "Não foi possível concluir a movimentação.",
+    aoMaterializar,
   );
 
 // dthrMovimentacao em ISO UTC; os outros campos ficam como estão (null no PATCH = não altera)
@@ -85,10 +100,7 @@ export const alterarDataMovimentacao = (
 ) =>
   naMovimentacao(
     mov,
-    (id) =>
-      Conecta<string>(`Contas/Movimentacoes/${id}/Alterar`, "PATCH", {
-        dthrMovimentacao,
-      } satisfies MovimentacaoPatch),
+    (id) => alterar(id, { dthrMovimentacao }),
     "Não foi possível alterar a data da movimentação.",
   );
 
@@ -96,10 +108,7 @@ export const alterarDataMovimentacao = (
 export const alterarValorMovimentacao = (mov: Movimentacao, valor: number) =>
   naMovimentacao(
     mov,
-    (id) =>
-      Conecta<string>(`Contas/Movimentacoes/${id}/Alterar`, "PATCH", {
-        valor,
-      } satisfies MovimentacaoPatch),
+    (id) => alterar(id, { valor }),
     "Não foi possível alterar o valor da movimentação.",
   );
 
@@ -111,9 +120,31 @@ export const alterarCategorias = (mov: Movimentacao, categorias: number[]) =>
     "Não foi possível alterar as categorias da movimentação.",
   );
 
-export const extornarMovimentacao = (mov: Movimentacao) =>
+export const extornarMovimentacao = (
+  mov: Movimentacao,
+  aoMaterializar?: AoMaterializar,
+) =>
   naMovimentacao(
     mov,
     (id) => Conecta<string>(`/Contas/Movimentacoes/${id}/Extornar`, "POST"),
     "Não foi possível extornar a movimentação.",
+    aoMaterializar,
+  );
+
+// Edição pela gaveta: o PATCH (só o que mudou; null = não altera) e, se mudaram, as categorias.
+export const editarMovimentacao = (
+  mov: Movimentacao,
+  corpo: MovimentacaoPatch,
+  categorias: number[],
+) =>
+  naMovimentacao(
+    mov,
+    async (id) => {
+      const resposta = await alterar(id, corpo);
+      const originais = mov.categorias.map((c) => c.idCategoria);
+      return !resposta.sucesso || mesmasCategorias(originais, categorias)
+        ? resposta
+        : alterarCategoriasMovimentacao(id, categorias);
+    },
+    "Erro ao editar movimentação.",
   );

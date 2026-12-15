@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Box, Button, Icon, Stack, Typography } from "@mui/material";
+import { Alert, Box, Icon, Stack, Typography } from "@mui/material";
 
 import Modal from "../../../componentes/modal/Modal";
 import Conecta from "../../../services/api/apiConnect";
@@ -8,6 +8,7 @@ import CampoTexto from "../../../props/campo-texto/CampoTexto";
 import SeletorCor from "../../../props/seletor-cor/SeletorCor";
 import { existeCampoVazio } from "../../../props/campo-texto/validacoes";
 import { useEnvioFormulario } from "../../../hooks/useEnvioFormulario";
+import BotaoEnviar from "../../../props/botao-enviar/BotaoEnviar";
 
 const COR_INICIAL = "#314158";
 
@@ -108,20 +109,11 @@ const FormularioConta: React.FC<Omit<PropCadContas, "aberto">> = ({
 
       <Box sx={{ flex: 1 }} />
 
-      <Button
-        type="submit"
-        variant="contained"
-        fullWidth
-        disabled={envio.enviando}
-      >
-        {conta
-          ? envio.enviando
-            ? "Salvando..."
-            : "Salvar alterações"
-          : envio.enviando
-            ? "Cadastrando..."
-            : "Cadastrar"}
-      </Button>
+      <BotaoEnviar
+        enviando={envio.enviando}
+        rotulo={conta ? "Salvar alterações" : "Cadastrar"}
+        rotuloEnviando={conta ? "Salvando..." : "Cadastrando..."}
+      />
     </Stack>
   );
 };

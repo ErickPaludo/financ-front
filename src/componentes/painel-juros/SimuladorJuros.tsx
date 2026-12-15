@@ -5,10 +5,6 @@ import {
   Box,
   Button,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Grid,
   Icon,
   IconButton,
@@ -18,7 +14,6 @@ import {
   MenuItem,
   Paper,
   Select,
-  Snackbar,
   Stack,
   ToggleButton,
   ToggleButtonGroup,
@@ -69,6 +64,9 @@ import {
   type UnidadePeriodo,
   type UnidadeTaxa,
 } from "./jurosCompostos";
+import { lerSalvo, salvar } from "../../utils/armazenamento";
+import DialogoNome from "../../props/dialogo-nome/DialogoNome";
+import AvisoFlutuante, { type Aviso } from "../aviso-flutuante/AvisoFlutuante";
 
 type Parametros = Omit<Cenario, "nome" | "idConta"> & {
   idConta: number | null;
@@ -129,13 +127,7 @@ const rotuloData = (numero: number, unidade: UnidadePeriodo) => {
   return `${MESES_ABREV[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`;
 };
 
-const lerSalvos = () => {
-  try {
-    return lerCenarios(localStorage.getItem(CHAVE_CENARIOS));
-  } catch {
-    return []; // localStorage bloqueado
-  }
-};
+const lerSalvos = () => lerCenarios(lerSalvo(CHAVE_CENARIOS));
 
 // aceita "1,5" e "1.5"; vazio ou inválido conta como 0
 const lerNumero = (texto: string) =>
@@ -411,7 +403,6 @@ const CardResumo: React.FC<{
 );
 
 type ModoNome = "novo" | "renomear";
-type Aviso = { tipo: "success" | "error"; texto: string };
 
 // Estado da simulação: só existe com o diálogo aberto (cada abertura começa do zero e busca as contas)
 // "Juros compostos" da barra lateral (subpainel): simulação que recalcula a cada digitação, com cenários salvos.
@@ -446,18 +437,16 @@ const ConteudoJuros: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     acao: "salvar" | "excluir",
     sucesso: string,
   ) => {
-    try {
-      localStorage.setItem(CHAVE_CENARIOS, JSON.stringify(lista));
-      setCenarios(lista);
-      setAviso({ tipo: "success", texto: sucesso });
-      return true;
-    } catch {
+    if (!salvar(CHAVE_CENARIOS, JSON.stringify(lista))) {
       setAviso({
         tipo: "error",
         texto: `Não foi possível ${acao} o cenário. Tente novamente.`,
       });
       return false;
     }
+    setCenarios(lista);
+    setAviso({ tipo: "success", texto: sucesso });
+    return true;
   };
 
   const abrirCenario = (nomeCenario: string) => {
@@ -948,42 +937,17 @@ const ConteudoJuros: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </Stack>
       </Stack>
 
-      <Dialog
-        open={modoNome != null}
+      <DialogoNome
+        aberto={modoNome != null}
+        titulo={modoNome === "renomear" ? "Renomear cenário" : "Salvar cenário"}
+        rotulo="Nome do cenário"
+        valor={nome}
+        setValor={setNome}
+        rotuloConfirmar={modoNome === "renomear" ? "Renomear" : "Salvar"}
+        onConfirmar={confirmarNome}
         onClose={() => setModoNome(null)}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle>
-          {modoNome === "renomear" ? "Renomear cenário" : "Salvar cenário"}
-        </DialogTitle>
-        <DialogContent>
-          <CampoTexto
-            autoFocus
-            margin="dense"
-            label="Nome do cenário"
-            valor={nome}
-            setValor={setNome}
-            onKeyDown={(e) => e.key === "Enter" && confirmarNome()}
-            validar={() =>
-              nomeDuplicado ? "Já existe um cenário com esse nome." : null
-            }
-            mostrarErro
-            helperText=" "
-            slotProps={{ htmlInput: { maxLength: 60 } }}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setModoNome(null)}>Cancelar</Button>
-          <Button
-            variant="contained"
-            disabled={!nome.trim() || nomeDuplicado}
-            onClick={confirmarNome}
-          >
-            {modoNome === "renomear" ? "Renomear" : "Salvar"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        erro={nomeDuplicado ? "Já existe um cenário com esse nome." : null}
+      />
 
       {confirmarExclusao && (
         <MsgBox
@@ -994,22 +958,12 @@ const ConteudoJuros: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         />
       )}
 
-      <Snackbar
-        open={aviso != null}
-        autoHideDuration={4000}
+      <AvisoFlutuante
+        aviso={aviso}
         onClose={() => setAviso(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        {aviso ? (
-          <Alert
-            severity={aviso.tipo}
-            variant="filled"
-            onClose={() => setAviso(null)}
-          >
-            {aviso.texto}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
+        preenchido
+        centralizado
+      />
     </>
   );
 };

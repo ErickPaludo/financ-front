@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { Alert, Button, Stack } from "@mui/material";
+import { Alert, Stack } from "@mui/material";
 
 import Conecta from "../../services/api/apiConnect";
 import type { ContaUsuario } from "../../models/contas-usuarios/GetContaUsuario";
@@ -10,6 +10,7 @@ import InputSelect from "../../props/input-select/InputSelect";
 import InputCheckBox from "../../props/input-check-box/InputCheckBox";
 import CampoExpiracao from "../../props/campo-expiracao/CampoExpiracao";
 import { OPCOES_PERMISSAO } from "../../utils/permissao";
+import BotaoEnviar from "../../props/botao-enviar/BotaoEnviar";
 
 const OPCOES_STATUS = [
   { rotulo: "Ativo", valor: "0" },
@@ -123,14 +124,11 @@ const FormularioMembro: React.FC<{
 
       {envio.erro && <Alert severity="error">{envio.erro}</Alert>}
 
-      <Button
-        type="submit"
-        variant="contained"
-        fullWidth
-        disabled={envio.enviando}
-      >
-        Alterar Usuário
-      </Button>
+      <BotaoEnviar
+        enviando={envio.enviando}
+        rotulo="Alterar usuário"
+        rotuloEnviando="Alterando..."
+      />
     </Stack>
   );
 };

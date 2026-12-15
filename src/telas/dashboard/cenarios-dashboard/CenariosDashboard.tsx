@@ -1,19 +1,7 @@
 import { useState } from "react";
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Icon,
-  IconButton,
-  Stack,
-  Tooltip,
-} from "@mui/material";
+import { Box, Icon, IconButton, Stack, Tooltip } from "@mui/material";
 
 import { estiloBotaoSecundario } from "../../../estilos";
-import CampoTexto from "../../../props/campo-texto/CampoTexto";
 import InputSelect from "../../../props/input-select/InputSelect";
 import MsgBox from "../../../props/msg-box/MsgBox";
 import { normalizarNome } from "../../../utils/formatacao";
@@ -29,16 +17,13 @@ import {
   lerCenariosDashboard,
   type CenarioDashboard,
 } from "../cenariosDashboard";
+import {
+  lerSalvo,
+  salvar as salvarNoNavegador,
+} from "../../../utils/armazenamento";
+import DialogoNome from "../../../props/dialogo-nome/DialogoNome";
 
-const MAXIMO_NOME = 60;
-
-const lerSalvos = (chave: string) => {
-  try {
-    return lerCenariosDashboard(localStorage.getItem(chave));
-  } catch {
-    return []; // storage bloqueado (aba anônima)
-  }
-};
+const lerSalvos = (chave: string) => lerCenariosDashboard(lerSalvo(chave));
 
 type PropCenariosDashboard = {
   idConta: number; // use também como `key`: trocar de conta relê a lista
@@ -63,16 +48,14 @@ const CenariosDashboard: React.FC<PropCenariosDashboard> = ({
   const aplicado = cenarioAplicado(lista, filtros, ignoradas);
 
   const gravar = (nova: CenarioDashboard[]) => {
-    try {
-      localStorage.setItem(chave, JSON.stringify(nova));
-      setLista(nova);
-      return true;
-    } catch {
+    if (!salvarNoNavegador(chave, JSON.stringify(nova))) {
       setErro(
         "Não foi possível salvar no navegador (armazenamento bloqueado ou cheio).",
       );
       return false;
     }
+    setLista(nova);
+    return true;
   };
 
   const salvar = () => {
@@ -125,37 +108,22 @@ const CenariosDashboard: React.FC<PropCenariosDashboard> = ({
         </Tooltip>
       )}
 
-      <Dialog
-        open={nome !== null}
+      <DialogoNome
+        aberto={nome !== null}
+        titulo="Salvar filtros como cenário"
+        rotulo="Nome do cenário"
+        valor={nome ?? ""}
+        setValor={setNome}
+        rotuloConfirmar={substitui ? "Substituir" : "Salvar"}
+        onConfirmar={salvar}
         onClose={() => setNome(null)}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle>Salvar filtros como cenário</DialogTitle>
-        <DialogContent>
-          <CampoTexto
-            autoFocus
-            margin="dense"
-            label="Nome do cenário"
-            valor={nome ?? ""}
-            setValor={setNome}
-            onKeyDown={(e) => e.key === "Enter" && salvar()}
-            helperText={
-              erro ??
-              (substitui
-                ? "Já existe um cenário com esse nome: ele será substituído."
-                : "Período de atalho (ex.: Este mês) acompanha a data de hoje.")
-            }
-            slotProps={{ htmlInput: { maxLength: MAXIMO_NOME } }}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setNome(null)}>Cancelar</Button>
-          <Button variant="contained" disabled={!nome?.trim()} onClick={salvar}>
-            {substitui ? "Substituir" : "Salvar"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        ajuda={
+          erro ??
+          (substitui
+            ? "Já existe um cenário com esse nome: ele será substituído."
+            : "Período de atalho (ex.: Este mês) acompanha a data de hoje.")
+        }
+      />
 
       {erro && nome === null && (
         <MsgBox

@@ -31,6 +31,10 @@ export type { Categoria };
 // tipo da movimentação como vem da API
 export const TIPO_MOVIMENTACAO = { Receita: 0, Despesa: 1 } as const;
 
+// valor com o sinal do tipo: receita soma, despesa subtrai
+export const comSinal = ({ tipo, valor }: Pick<Movimentacao, "tipo" | "valor">) =>
+  tipo === TIPO_MOVIMENTACAO.Receita ? valor : -valor;
+
 export type Movimentacao = {
   id: number;
   tipo: number; // TIPO_MOVIMENTACAO

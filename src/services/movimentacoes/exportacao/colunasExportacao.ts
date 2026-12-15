@@ -1,7 +1,11 @@
 // Imports com extensão: os scripts de teste rodam estes arquivos direto no Node.
 import dayjs from "dayjs";
 
-import type { Movimentacao } from "../../../models/movimentacoes/GetMovimentacoes.ts";
+import {
+  comSinal,
+  type Movimentacao,
+} from "../../../models/movimentacoes/GetMovimentacoes.ts";
+import { formatarDataHora } from "../../../utils/formatacao.ts";
 
 export type LinhaExportada = Pick<
   Movimentacao,
@@ -26,8 +30,7 @@ export type DadosExportacao = {
   movimentacoes: LinhaExportada[];
 };
 
-const dataHora = (data: string | null) =>
-  data ? dayjs(data).format("DD/MM/YYYY HH:mm") : "";
+const dataHora = (data: string | null) => (data ? formatarDataHora(data) : "");
 
 // As colunas da tabela da tela da conta, na mesma ordem, inclusive as escondidas por padrão
 // (CSV e PDF). O valor vem com sinal (despesa negativa) e cada formato o escreve do seu jeito.
@@ -35,7 +38,7 @@ export const colunasExportacao = (
   valor: (comSinal: number) => string,
 ): [string, (mov: LinhaExportada) => string][] => [
   ["Título", (mov) => mov.titulo],
-  ["Valor", (mov) => valor(mov.tipo === 0 ? mov.valor : -mov.valor)],
+  ["Valor", (mov) => valor(comSinal(mov))],
   ["Categoria", (mov) => mov.categorias.map((c) => c.nome).join(", ")],
   ["Status", (mov) => (mov.concluido ? "Concluído" : "Pendente")],
   ["Data mov.", (mov) => dataHora(mov.dthrMovimentacao)],

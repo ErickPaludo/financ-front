@@ -1,6 +1,8 @@
-import dayjs from "dayjs";
-
-import { formatarMoeda } from "../../../utils/formatacao.ts";
+import {
+  formatarData,
+  formatarDataHora,
+  formatarMoeda,
+} from "../../../utils/formatacao.ts";
 import {
   colunasExportacao,
   type DadosExportacao,
@@ -24,15 +26,15 @@ export const conteudoRelatorio = ({
       .reduce((total, m) => total + m.valor, 0);
   const entradas = soma(0);
   const saidas = soma(1);
-  const de = dayjs(inicio).format("DD/MM/YYYY");
-  const ate = dayjs(fim).format("DD/MM/YYYY");
+  const de = formatarData(inicio);
+  const ate = formatarData(fim);
   return {
     conta,
     periodo: `Transações de ${de} a ${ate}`,
     totais: `${movimentacoes.length} ${movimentacoes.length === 1 ? "transação" : "transações"} · Entradas ${formatarMoeda(entradas)} · Saídas ${formatarMoeda(saidas)} · Saldo do período ${moeda(entradas - saidas)}`,
     cabecalho: colunas.map(([titulo]) => titulo),
     linhas: movimentacoes.map((mov) => colunas.map(([, valor]) => valor(mov))),
-    gerado: `Gerado em ${dayjs().format("DD/MM/YYYY HH:mm")}`,
+    gerado: `Gerado em ${formatarDataHora(new Date().toISOString())}`,
   };
 };
 

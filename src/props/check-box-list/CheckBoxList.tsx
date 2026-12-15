@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import {
   Box,
   Checkbox,
@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 
 import CampoTexto from "../campo-texto/CampoTexto";
+import CampoBusca from "../campo-texto/CampoBusca";
 
 interface PropCheckBoxList<T extends object> {
   itens: T[];
@@ -25,12 +26,8 @@ interface PropCheckBoxList<T extends object> {
   placeholder?: string;
   // o primeiro item (ex.: "Sem categoria") fica fora do "Selecionar tudo"
   ignorarPrimeiroItem?: boolean;
-  // troca o campo por outro elemento que abre a lista (ex.: um chip de filtro)
-  gatilho?: (p: {
-    abrir: (e: React.MouseEvent<HTMLElement>) => void;
-    aberto: boolean;
-    resumo: string;
-  }) => ReactNode;
+  texto?: string; // texto do campo no lugar dos nomes selecionados (ex.: "2 selecionadas")
+  limpavel?: boolean; // X que limpa a seleção (padrão: sim)
 }
 
 // Seleção múltipla com busca. O campo é um CampoTexto (só leitura) e a lista abre num
@@ -44,7 +41,8 @@ function CheckBoxList<T extends object>({
   rotulo,
   placeholder = "Selecione...",
   ignorarPrimeiroItem = false,
-  gatilho,
+  texto,
+  limpavel = true,
 }: PropCheckBoxList<T>) {
   // elemento do campo onde a lista abre; null = fechada
   const [ancora, setAncora] = useState<HTMLElement | null>(null);
@@ -80,7 +78,8 @@ function CheckBoxList<T extends object>({
     idsSelecionaveis.includes(id),
   );
 
-  const alternarTodos = () => setSelecionados(todosSelecionados ? [] : idsSelecionaveis);
+  const alternarTodos = () =>
+    setSelecionados(todosSelecionados ? [] : idsSelecionaveis);
 
   const resumo = () => {
     if (selecionados.length === 0) return "";
@@ -110,17 +109,10 @@ function CheckBoxList<T extends object>({
 
   return (
     <>
-      {gatilho ? (
-        gatilho({
-          abrir,
-          aberto: !!ancora,
-          resumo: resumo(),
-        })
-      ) : (
       <CampoTexto
         label={rotulo}
         placeholder={placeholder}
-        valor={resumo()}
+        valor={texto ?? resumo()}
         setValor={() => {}} // só leitura: o valor vem da seleção
         onClick={abrir}
         slotProps={{
@@ -129,7 +121,7 @@ function CheckBoxList<T extends object>({
             sx: { cursor: "pointer", "& input": { cursor: "pointer" } },
             endAdornment: (
               <InputAdornment position="end">
-                {selecionados.length > 0 && (
+                {limpavel && selecionados.length > 0 && (
                   <IconButton
                     size="small"
                     aria-label="Limpar seleção"
@@ -148,7 +140,6 @@ function CheckBoxList<T extends object>({
           htmlInput: { "aria-haspopup": "listbox", "aria-expanded": !!ancora },
         }}
       />
-      )}
 
       <Popover
         open={!!ancora}
@@ -160,8 +151,12 @@ function CheckBoxList<T extends object>({
           // Focar no fim da animação deixa digitar a pesquisa sem clicar no campo.
           transition: { onEntered: () => campoBusca.current?.focus() },
           paper: {
-            // com gatilho pequeno (chip), a lista não fica mais estreita que 260px
-            sx: { width: Math.max(ancora?.offsetWidth ?? 0, 260), maxHeight: 360, mt: 0.5 },
+            // com campo estreito, a lista não fica mais estreita que 260px
+            sx: {
+              width: Math.max(ancora?.offsetWidth ?? 0, 260),
+              maxHeight: 360,
+              mt: 0.5,
+            },
           },
         }}
       >
@@ -175,21 +170,12 @@ function CheckBoxList<T extends object>({
             bgcolor: "background.paper",
           }}
         >
-          <CampoTexto
+          <CampoBusca
             autoFocus
             inputRef={campoBusca}
             placeholder="Pesquisar..."
             valor={busca}
             setValor={setBusca}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Icon fontSize="small">search</Icon>
-                  </InputAdornment>
-                ),
-              },
-            }}
           />
         </Box>
 

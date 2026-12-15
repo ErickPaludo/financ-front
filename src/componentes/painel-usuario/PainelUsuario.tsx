@@ -32,6 +32,7 @@ import {
 } from "./arquivoCenarios";
 import { CabecalhoPainel } from "../painel-lateral/PainelLateral";
 import TituloSecao from "../titulo-secao/TituloSecao";
+import BotaoEnviar from "../../props/botao-enviar/BotaoEnviar";
 
 const validarSenhaAtual = (senha: string) =>
   senha.trim() ? null : "Informe a senha atual.";
@@ -384,15 +385,12 @@ const FormularioSenha: React.FC = () => {
         <Alert severity="success">Senha alterada! Redirecionando...</Alert>
       )}
 
-      <Button
-        type="submit"
-        variant="contained"
-        fullWidth
+      <BotaoEnviar
+        enviando={envio.enviando}
         startIcon={<Icon>key</Icon>}
-        disabled={envio.enviando}
-      >
-        {envio.enviando ? "Salvando..." : "Alterar senha"}
-      </Button>
+        rotulo="Alterar senha"
+        rotuloEnviando="Salvando..."
+      />
     </Stack>
   );
 };

@@ -2,7 +2,6 @@ import { useContext, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { PROPS_ALCA } from "../../../hooks/useOrdemArrastavel";
 import {
-  Alert,
   Box,
   Card,
   Divider,
@@ -12,7 +11,6 @@ import {
   ListItemText,
   Menu,
   MenuItem,
-  Snackbar,
   Stack,
   Tooltip,
   Typography,
@@ -36,6 +34,7 @@ import {
 import { corParaTextoBranco } from "../../../utils/corCategoria";
 import MsgBox from "../../../props/msg-box/MsgBox";
 import { PERMISSAO } from "../../../utils/permissao";
+import AvisoFlutuante from "../../../componentes/aviso-flutuante/AvisoFlutuante";
 
 type PropBloco = {
   seta: string;
@@ -339,15 +338,11 @@ const CardConta: React.FC<PropCardConta> = ({
                   }}
                 />
               )}
-              <Snackbar
-                open={Boolean(erro)}
-                autoHideDuration={5000}
+              <AvisoFlutuante
+                aviso={erro ? { tipo: "error", texto: erro } : null}
                 onClose={() => setErro(null)}
-              >
-                <Alert severity="error" onClose={() => setErro(null)}>
-                  {erro}
-                </Alert>
-              </Snackbar>
+                duracao={5000}
+              />
             </Box>
           )}
         </Stack>

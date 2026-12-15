@@ -1,7 +1,6 @@
 // Rode com: node --experimental-strip-types scripts/testa-agrupamento.ts
 import assert from "node:assert/strict";
 import {
-  agruparCategoriasPorPeriodo,
   agruparPorCategoria,
   agruparPorPeriodo,
   limitesDosPontos,
@@ -79,43 +78,6 @@ assert.equal(
 ); // passa das saídas (170): a de 60 conta nas duas
 assert.equal(fatias[2].color, "#999999");
 
-// categorias ao longo do tempo: uma série por categoria, valor inteiro como na pizza
-const noTempo = agruparCategoriasPorPeriodo(
-  [
-    {
-      tipo: 1,
-      valor: 60,
-      categorias: [cat(1, "Mercado"), cat(2, "Casa")],
-      dthrMovimentacao: "2026-11-02T10:00",
-    },
-    {
-      tipo: 1,
-      valor: 10,
-      categorias: [],
-      dthrMovimentacao: "2026-11-03T10:00",
-    },
-    {
-      tipo: 0,
-      valor: 500,
-      categorias: [cat(3, "Salário")],
-      dthrMovimentacao: "2026-11-02T10:00",
-    },
-  ],
-  1,
-  { nome: "Sem categoria", cor: "#999999" },
-  "2026-11-01T00:00",
-  "2026-11-03T23:59",
-);
-assert.deepEqual(
-  noTempo.categorias.map((c) => c.id),
-  [1, 2, 0],
-);
-assert.deepEqual(noTempo.pontos, [
-  { rotulo: "01/11", c1: 0, c2: 0, c0: 0 },
-  { rotulo: "02/11", c1: 60, c2: 60, c0: 0 },
-  { rotulo: "03/11", c1: 0, c2: 0, c0: 10 },
-]);
-
 // ignorar categorias: tira só a ignorada; sai a que ficou sem nenhuma; sem categoria continua
 const comCats = (id: number, ...ids: number[]) => ({
   id,
@@ -145,32 +107,61 @@ const diasLongos = agruparPorPeriodo(
 assert.equal(diasLongos.length, 396);
 assert.deepEqual(diasLongos.find((p) => p.rotulo === "05/03/24")?.entradas, 10);
 assert.deepEqual(diasLongos.find((p) => p.rotulo === "05/03/25")?.entradas, 20);
-assert.equal(limitesDosPontos("2024-03-01T00:00", "2025-03-31T23:59", "dia").porMes, false);
-const mesesCurtos = limitesDosPontos("2026-03-10T00:00", "2026-04-05T23:59", "mes");
+assert.equal(
+  limitesDosPontos("2024-03-01T00:00", "2025-03-31T23:59", "dia").porMes,
+  false,
+);
+const mesesCurtos = limitesDosPontos(
+  "2026-03-10T00:00",
+  "2026-04-05T23:59",
+  "mes",
+);
 assert.equal(mesesCurtos.porMes, true);
 assert.deepEqual(mesesCurtos.pontos, [
   { inicio: "2026-03-10T00:00", fim: "2026-03-31T23:59" },
   { inicio: "2026-04-01T00:00", fim: "2026-04-05T23:59" },
 ]);
 assert.deepEqual(
-  agruparPorPeriodo([mov(1, 5, "2026-03-20T10:00")], "2026-03-10T00:00", "2026-04-05T23:59", "mes"),
-  [{ rotulo: "03/2026", entradas: 0, saidas: 5 }, { rotulo: "04/2026", entradas: 0, saidas: 0 }],
+  agruparPorPeriodo(
+    [mov(1, 5, "2026-03-20T10:00")],
+    "2026-03-10T00:00",
+    "2026-04-05T23:59",
+    "mes",
+  ),
+  [
+    { rotulo: "03/2026", entradas: 0, saidas: 5 },
+    { rotulo: "04/2026", entradas: 0, saidas: 0 },
+  ],
 );
 
 // saldo: limites de cada ponto, cortados no período
 const ano = limitesDosPontos("2026-01-15T00:00", "2026-12-31T23:59");
 assert.equal(ano.porMes, true);
 assert.equal(ano.pontos.length, 12);
-assert.deepEqual(ano.pontos[0], { inicio: "2026-01-15T00:00", fim: "2026-01-31T23:59" });
-assert.deepEqual(ano.pontos[1], { inicio: "2026-02-01T00:00", fim: "2026-02-28T23:59" });
+assert.deepEqual(ano.pontos[0], {
+  inicio: "2026-01-15T00:00",
+  fim: "2026-01-31T23:59",
+});
+assert.deepEqual(ano.pontos[1], {
+  inicio: "2026-02-01T00:00",
+  fim: "2026-02-28T23:59",
+});
 assert.deepEqual(ano.pontos[11].fim, "2026-12-31T23:59");
 const semana = limitesDosPontos("2026-03-01T00:00", "2026-03-03T12:00");
 assert.equal(semana.porMes, false);
-assert.deepEqual(semana.pontos.map((p) => p.fim), ["2026-03-01T23:59", "2026-03-02T23:59", "2026-03-03T12:00"]);
+assert.deepEqual(
+  semana.pontos.map((p) => p.fim),
+  ["2026-03-01T23:59", "2026-03-02T23:59", "2026-03-03T12:00"],
+);
 
 // ignoradas tiradas do histórico inteiro: o saldo de uma data não depende do início do filtro
 // (relato: 2024 fechava em 10 mil e 2025 abria em 600 quando só as ignoradas do período saíam)
-const comCategoria = (tipo: number, valor: number, data: string, idCategoria: number) => ({
+const comCategoria = (
+  tipo: number,
+  valor: number,
+  data: string,
+  idCategoria: number,
+) => ({
   ...mov(tipo, valor, data),
   categorias: [{ idCategoria }],
 });
@@ -182,7 +173,11 @@ const historico = [
 const fins2025 = ["2025-01-31T23:59"];
 assert.deepEqual(escondidasPor(historico, [2]).length, 1);
 assert.deepEqual(
-  saldosSemEscondidas(fins2025, saldosAcumulados(fins2025, historico), escondidasPor(historico, [2])),
+  saldosSemEscondidas(
+    fins2025,
+    saldosAcumulados(fins2025, historico),
+    escondidasPor(historico, [2]),
+  ),
   [9900],
 );
 
@@ -190,7 +185,11 @@ assert.deepEqual(
 assert.deepEqual(
   saldosAcumulados(
     ["2026-01-31T23:59", "2026-02-28T23:59", "2026-03-31T23:59"],
-    [mov(0, 1000, "2019-05-01T10:00"), mov(1, 200, "2026-01-10T09:00"), mov(0, 50, "2026-03-31T23:59")],
+    [
+      mov(0, 1000, "2019-05-01T10:00"),
+      mov(1, 200, "2026-01-10T09:00"),
+      mov(0, 50, "2026-03-31T23:59"),
+    ],
   ),
   [800, 800, 850],
 );
@@ -205,14 +204,24 @@ assert.deepEqual(
   [550, null], // a despesa escondida de janeiro volta ao saldo
 );
 assert.deepEqual(
-  saldosSemEscondidas(["2026-02-28T23:59"], [500], [mov(1, 50, "2026-01-10T08:00"), mov(0, 20, "2026-02-10T08:00")]),
+  saldosSemEscondidas(
+    ["2026-02-28T23:59"],
+    [500],
+    [mov(1, 50, "2026-01-10T08:00"), mov(0, 20, "2026-02-10T08:00")],
+  ),
   [530],
 );
 
 // saldo zerado por conta com centavos sai 0 exato (não -0,0000001 nem -0)
-const zerado = saldosSemEscondidas(["2026-03-01T23:59"], [0.1 + 0.2 - 0.3 - 0.0000000000001], []);
+const zerado = saldosSemEscondidas(
+  ["2026-03-01T23:59"],
+  [0.1 + 0.2 - 0.3 - 0.0000000000001],
+  [],
+);
 assert.ok(Object.is(zerado[0], 0));
-assert.deepEqual(saldosSemEscondidas(["2026-03-01T23:59"], [10.005], []), [10.01]);
-
+assert.deepEqual(
+  saldosSemEscondidas(["2026-03-01T23:59"], [10.005], []),
+  [10.01],
+);
 
 console.log("agrupamento: ok");

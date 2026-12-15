@@ -33,14 +33,20 @@ const ehCenario = (c: unknown): c is Cenario => {
 };
 
 // JSON do localStorage (pode vir editado ou corrompido): só os cenários válidos.
-export const lerCenarios = (bruto: string | null): Cenario[] => {
+// Genérica: também lê os cenários de filtros do Dashboard.
+export const lerLista = <T>(
+  bruto: string | null,
+  valido: (x: unknown) => x is T,
+): T[] => {
   try {
     const lista: unknown = JSON.parse(bruto ?? "[]");
-    return Array.isArray(lista) ? lista.filter(ehCenario) : [];
+    return Array.isArray(lista) ? lista.filter(valido) : [];
   } catch {
     return [];
   }
 };
+
+export const lerCenarios = (bruto: string | null) => lerLista(bruto, ehCenario);
 
 const mesmoNome = (a: string, b: string) =>
   normalizarNome(a) === normalizarNome(b);

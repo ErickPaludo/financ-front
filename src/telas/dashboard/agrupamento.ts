@@ -2,7 +2,10 @@
 import dayjs from "dayjs";
 
 import { dataHoraLocal, emCentavos } from "../../utils/formatacao.ts";
-import type { Movimentacao } from "../../models/movimentacoes/GetMovimentacoes";
+import {
+  comSinal,
+  type Movimentacao,
+} from "../../models/movimentacoes/GetMovimentacoes.ts";
 
 export type PontoGrafico = {
   rotulo: string;
@@ -43,20 +46,14 @@ function eixoDoPeriodo(inicio: string, fim: string, agrupamento: Agrupamento) {
 
 // Soma entradas e saídas do período em dias (ou meses), incluindo os vazios com zero.
 export function agruparPorPeriodo(
-  movimentacoes: Pick<
-    Movimentacao,
-    "tipo" | "valor" | "dthrMovimentacao"
-  >[],
+  movimentacoes: Pick<Movimentacao, "tipo" | "valor" | "dthrMovimentacao">[],
   inicio: string, // FORMATO_DATA_HORA
   fim: string,
   agrupamento: Agrupamento = "auto",
 ): PontoGrafico[] {
   const { rotulos, rotuloDe } = eixoDoPeriodo(inicio, fim, agrupamento);
   const pontos = new Map<string, PontoGrafico>(
-    rotulos.map((rotulo) => [
-      rotulo,
-      { rotulo, entradas: 0, saidas: 0 },
-    ]),
+    rotulos.map((rotulo) => [rotulo, { rotulo, entradas: 0, saidas: 0 }]),
   );
 
   for (const mov of movimentacoes) {
@@ -106,50 +103,12 @@ export function agruparPorCategoria(
     .sort((a, b) => b.value - a.value);
 }
 
-// A pizza ao longo do tempo: total de cada categoria (as mesmas de agruparPorCategoria) por dia
-// ou mês. Cada ponto é { rotulo, "c<idCategoria>": valor }, para uma série por categoria.
-export function agruparCategoriasPorPeriodo(
-  movimentacoes: Pick<
-    Movimentacao,
-    "tipo" | "valor" | "categorias" | "dthrMovimentacao"
-  >[],
-  tipo: number,
-  semCategoria: { nome: string; cor: string },
-  inicio: string,
-  fim: string,
-  agrupamento: Agrupamento = "auto",
-) {
-  const categorias = agruparPorCategoria(movimentacoes, tipo, semCategoria);
-  const { rotulos, rotuloDe } = eixoDoPeriodo(inicio, fim, agrupamento);
-  const vazio = () =>
-    Object.fromEntries(categorias.map((c) => [`c${c.id}`, 0])) as Record<
-      string,
-      number
-    >;
-  const pontos = new Map(
-    rotulos.map((rotulo) => [rotulo, { rotulo, ...vazio() }]),
-  );
-
-  for (const mov of movimentacoes) {
-    const ponto = pontos.get(rotuloDe(mov.dthrMovimentacao)) as
-      Record<string, number> | undefined;
-    if (mov.tipo !== tipo || !ponto) continue;
-    const ids = mov.categorias.length
-      ? mov.categorias.map((c) => c.idCategoria)
-      : [0];
-    // como na pizza: o valor inteiro em cada categoria
-    for (const id of ids) if (`c${id}` in ponto) ponto[`c${id}`] += mov.valor;
-  }
-  return { categorias, pontos: [...pontos.values()] };
-}
-
 // "Ignorar categorias" do dashboard: tira só as categorias ignoradas de cada movimentação
 // (A e B, ignorando B, fica só A). Sai inteira só a que tinha categoria e ficou sem nenhuma;
 // a que já não tinha categoria continua ("Sem categoria").
-export function semCategoriasIgnoradas<T extends Pick<Movimentacao, "categorias">>(
-  movimentacoes: T[],
-  ignoradas: number[],
-): T[] {
+export function semCategoriasIgnoradas<
+  T extends Pick<Movimentacao, "categorias">,
+>(movimentacoes: T[], ignoradas: number[]): T[] {
   if (ignoradas.length === 0) return movimentacoes;
   return movimentacoes.flatMap((mov) => {
     const categorias = mov.categorias.filter(
@@ -194,9 +153,6 @@ export function limitesDosPontos(
   };
 }
 
-const comSinal = ({ tipo, valor }: Pick<Movimentacao, "tipo" | "valor">) =>
-  tipo === 0 ? valor : -valor;
-
 // Saldo ao fim de cada ponto somando o histórico inteiro (desde INICIO_HISTORICO) até ele.
 // Supõe que a conta começa em zero e não tem movimentação antes de 2000.
 export function saldosAcumulados(
@@ -205,7 +161,10 @@ export function saldosAcumulados(
 ) {
   // uma passada só (fins em ordem): por dia em anos longos, são milhares de pontos
   const ordenadas = movimentacoes
-    .map((mov) => ({ data: dataHoraLocal(mov.dthrMovimentacao), valor: comSinal(mov) }))
+    .map((mov) => ({
+      data: dataHoraLocal(mov.dthrMovimentacao),
+      valor: comSinal(mov),
+    }))
     .sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
   let i = 0;
   let saldo = 0;

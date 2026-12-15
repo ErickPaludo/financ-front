@@ -1,16 +1,13 @@
 import { useState } from "react";
 import type { ModoCor } from "../tema";
+import { lerSalvo, salvar } from "../utils/armazenamento";
 
 const CHAVE_MODO = "modoCor";
 
 // Preferência salva; sem ela, segue o tema do sistema operacional.
 function lerModoInicial(): ModoCor {
-  try {
-    const salvo = localStorage.getItem(CHAVE_MODO);
-    if (salvo === "claro" || salvo === "escuro") return salvo;
-  } catch {
-    // localStorage bloqueado (aba anônima, por exemplo): usa o sistema
-  }
+  const salvo = lerSalvo(CHAVE_MODO);
+  if (salvo === "claro" || salvo === "escuro") return salvo;
   return window.matchMedia("(prefers-color-scheme: light)").matches
     ? "claro"
     : "escuro";
@@ -22,11 +19,7 @@ export function useModoCor() {
   const alternarModo = () => {
     const novoModo = modo === "claro" ? "escuro" : "claro";
     setModo(novoModo);
-    try {
-      localStorage.setItem(CHAVE_MODO, novoModo);
-    } catch {
-      // sem persistência: o modo vale só até recarregar a página
-    }
+    salvar(CHAVE_MODO, novoModo);
   };
 
   return { modo, alternarModo };

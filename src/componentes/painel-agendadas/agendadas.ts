@@ -1,5 +1,6 @@
 // Movimentações agendadas (fixas): tipos, constantes e datas, usados pelo painel e pelo formulário.
 import type { Movimentacao } from "../../models/movimentacoes/GetMovimentacoes";
+import { dataHoraLocal } from "../../utils/formatacao";
 
 export type Agendada = {
   id: number;
@@ -56,11 +57,8 @@ export const paraHorarioBrasilia = (iso: string) =>
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
 // "YYYY-MM-DDTHH:mm" para os campos de data
-export const dataParaCampo = (iso: string) => {
-  if (!iso) return "";
-  const d = paraHorarioBrasilia(iso);
-  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}T${doisDigitos(d.getHours())}:${doisDigitos(d.getMinutes())}`;
-};
+export const dataParaCampo = (iso: string) =>
+  iso ? dataHoraLocal(paraHorarioBrasilia(iso)) : "";
 
 // "16/11/2026"; com anual, sem o ano ("16/11")
 export const formatarDataAgendada = (iso: string, comAno = true) => {

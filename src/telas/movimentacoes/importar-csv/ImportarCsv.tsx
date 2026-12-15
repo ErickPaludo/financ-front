@@ -42,6 +42,8 @@ import {
   formatarData,
   formatarMoeda,
 } from "../../../utils/formatacao";
+import { lerJson, salvar } from "../../../utils/armazenamento";
+import BotaoEnviar from "../../../props/botao-enviar/BotaoEnviar";
 
 const OPCOES_TIPO = [
   { rotulo: "Fatura do cartão de crédito", valor: "credito" },
@@ -55,29 +57,6 @@ const CAMPOS: { campo: Campo; rotulo: string }[] = [
   { campo: "data", rotulo: "Data" },
   { campo: "descricao", rotulo: "Descrição (opcional)" },
 ];
-
-// aba anônima pode bloquear o localStorage: a escolha só não fica salva
-const lerSalvo = (chave: string) => {
-  try {
-    return localStorage.getItem(chave);
-  } catch {
-    return null;
-  }
-};
-const salvar = (chave: string, valor: string) => {
-  try {
-    localStorage.setItem(chave, valor);
-  } catch {
-    // sem localStorage, segue sem salvar
-  }
-};
-const lerJson = <T,>(chave: string): T | null => {
-  try {
-    return JSON.parse(lerSalvo(chave) ?? "null") as T;
-  } catch {
-    return null;
-  }
-};
 
 // última importação da conta: o tipo e o nome da coluna de cada campo
 type Salvo = {
@@ -94,12 +73,12 @@ const ImportarCsv: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   // tipo, colunas e categorias são do banco/cartão: ficam salvos por conta
   const chaveCategorias = `categoriasImportacao:${conta!.idConta}`;
   const chaveColunas = `importacaoCsv:${conta!.idConta}`;
-  const [salvo] = useState(() => lerJson<Salvo>(chaveColunas));
+  const [salvo] = useState(() => lerJson(chaveColunas) as Salvo | null);
   const [tipo, setTipo] = useState<TipoArquivo>(
     salvo?.tipo === "debito" ? "debito" : "credito",
   );
   const [idsSalvos, setIdsSalvos] = useState<number[]>(() => {
-    const ids = lerJson<unknown>(chaveCategorias);
+    const ids = lerJson(chaveCategorias);
     return Array.isArray(ids) ? ids.filter(Number.isInteger) : [];
   });
   // categoria apagada depois de salva não vai para a API
@@ -179,7 +158,12 @@ const ImportarCsv: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     if ("erro" in lido) return setErroArquivo(lido.erro);
     setArquivo(lido);
     // a escolha mais recente, mesmo desta abertura
-    setMapa(sugerirMapa(lido.colunas, lerJson<Salvo>(chaveColunas)?.colunas));
+    setMapa(
+      sugerirMapa(
+        lido.colunas,
+        (lerJson(chaveColunas) as Salvo | null)?.colunas,
+      ),
+    );
     setErroArquivo(null);
   };
 
@@ -366,18 +350,14 @@ const ImportarCsv: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
       {envio.erro && <Alert severity="error">{envio.erro}</Alert>}
 
-      <Button
-        type="submit"
-        variant="contained"
-        fullWidth
-        disabled={envio.enviando || !linhas.length}
-      >
-        {envio.enviando
-          ? "Importando..."
-          : linhas.length
-            ? `Importar ${linhas.length} movimentações`
-            : "Importar"}
-      </Button>
+      <BotaoEnviar
+        enviando={envio.enviando}
+        disabled={!linhas.length}
+        rotulo={
+          linhas.length ? `Importar ${linhas.length} movimentações` : "Importar"
+        }
+        rotuloEnviando="Importando..."
+      />
     </Stack>
   );
 };

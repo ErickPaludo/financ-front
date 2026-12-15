@@ -1,13 +1,5 @@
 import { useContext, useRef, useState } from "react";
-import {
-  Alert,
-  Box,
-  Button,
-  Icon,
-  IconButton,
-  Stack,
-  Tooltip,
-} from "@mui/material";
+import { Alert, Box, Icon, IconButton, Stack, Tooltip } from "@mui/material";
 
 import { cadastrarMovimentacao } from "../../../services/movimentacoes/movimentacaoService";
 import { TIPO_MOVIMENTACAO } from "../../../models/movimentacoes/GetMovimentacoes";
@@ -27,6 +19,7 @@ import {
 } from "../../../utils/formatacao";
 import CampoRepetir from "../../../props/campo-repetir/CampoRepetir";
 import { useRepeticao } from "../../../hooks/useRepeticao";
+import BotaoEnviar from "../../../props/botao-enviar/BotaoEnviar";
 
 // Transferência entre a conta aberta e outra em que o usuário é mestre ou administrador: uma Despesa
 // na conta de origem e uma Receita na de destino (um POST em cada), mesma data, valor e conclusão.
@@ -239,14 +232,12 @@ const CadTransferencia: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
       {envio.erro && <Alert severity="error">{envio.erro}</Alert>}
 
-      <Button
-        type="submit"
-        variant="contained"
-        fullWidth
-        disabled={envio.enviando || !outras?.length}
-      >
-        {envio.enviando ? "Transferindo..." : "Transferir"}
-      </Button>
+      <BotaoEnviar
+        enviando={envio.enviando}
+        disabled={!outras?.length}
+        rotulo="Transferir"
+        rotuloEnviando="Transferindo..."
+      />
     </Stack>
   );
 };

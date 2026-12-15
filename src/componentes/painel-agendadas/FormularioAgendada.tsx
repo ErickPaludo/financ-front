@@ -2,16 +2,9 @@ import { useContext, useState } from "react";
 import { Alert, Box, Button, Divider, Stack } from "@mui/material";
 
 import Conecta from "../../services/api/apiConnect";
-import {
-  alterarCategoriasMovimentacao,
-  mesmasCategorias,
-} from "../../services/movimentacoes/movimentacaoService";
-import {
-  TIPO_MOVIMENTACAO,
-  type Categoria,
-} from "../../models/movimentacoes/GetMovimentacoes";
+import { editarMovimentacao } from "../../services/movimentacoes/movimentacaoService";
+import { TIPO_MOVIMENTACAO } from "../../models/movimentacoes/GetMovimentacoes";
 import { ContaContext } from "../../contexts/ContaContext";
-import { useCategorias } from "../../hooks/useCategorias";
 import { useEnvioFormulario } from "../../hooks/useEnvioFormulario";
 import Modal from "../modal/Modal";
 import TituloSecao from "../titulo-secao/TituloSecao";
@@ -22,16 +15,8 @@ import InputPrice from "../../props/input-price/InputPrice";
 import InputSelect from "../../props/input-select/InputSelect";
 import SeletorTipoMovimentacao from "../../props/seletor-tipo-movimentacao/SeletorTipoMovimentacao";
 import { paraIsoUtc, periodoDoMes } from "../../utils/formatacao";
-import {
-  ANO_OCORRENCIA,
-  DIAS_POR_MES,
-  DIAS_SEMANA,
-  MESES,
-  OCORRENCIA,
-  dataParaCampo,
-  paraHorarioBrasilia,
-  type Agendada,
-} from "./agendadas";
+import { ANO_OCORRENCIA, DIAS_POR_MES, DIAS_SEMANA, MESES, OCORRENCIA, dataParaCampo, paraHorarioBrasilia, type Agendada } from "./agendadas";
+import SeletorCategorias from "../../props/seletor-categorias/SeletorCategorias";
 
 const STATUS_ATIVA = 0;
 const STATUS_EXCLUIDA = 1;
@@ -81,7 +66,6 @@ const Formulario: React.FC<{
 }> = ({ agendada, onSalvo }) => {
   const { conta } = useContext(ContaContext);
   const idConta = conta!.idConta;
-  const { categorias } = useCategorias(idConta);
   const base = agendada?.movimentacaoBase;
   const ocorre = agendada && paraHorarioBrasilia(agendada.dataOcorrencia);
 
@@ -164,26 +148,12 @@ const Formulario: React.FC<{
       if (!respostaRecorrencia.sucesso)
         return respostaRecorrencia.erro ?? "Erro ao editar movimentação.";
 
-      const idMov = agendada.movimentacaoBase.id;
-      const respostaBase = await Conecta<string>(
-        `Contas/Movimentacoes/${idMov}/Alterar`,
-        "PATCH",
+      const erro = await editarMovimentacao(
+        agendada.movimentacaoBase,
         movimentacao,
+        categoriasSelecionadas,
       );
-      if (!respostaBase.sucesso)
-        return respostaBase.erro ?? "Erro ao editar movimentação.";
-
-      const categoriasOriginais = agendada.movimentacaoBase.categorias.map(
-        (c) => c.idCategoria,
-      );
-      if (!mesmasCategorias(categoriasOriginais, categoriasSelecionadas)) {
-        const respostaCategorias = await alterarCategoriasMovimentacao(
-          idMov,
-          categoriasSelecionadas,
-        );
-        if (!respostaCategorias.sucesso)
-          return respostaCategorias.erro ?? "Erro ao atualizar categorias.";
-      }
+      if (erro) return erro;
     }
     onSalvo();
   };
@@ -277,13 +247,10 @@ const Formulario: React.FC<{
       />
       <InputPrice rotulo="Valor" valor={valor} setValor={setValor} />
       <CampoTexto label="Observação" valor={observacao} setValor={setObservacao} />
-      <CheckBoxList<Categoria>
-        itens={categorias}
-        chaveId="idCategoria"
-        chaveTexto="nome"
-        selecionados={categoriasSelecionadas}
-        setSelecionados={setCategoriasSelecionadas}
-        rotulo="Categorias"
+      <SeletorCategorias
+        idConta={idConta}
+        selecionadas={categoriasSelecionadas}
+        setSelecionadas={setCategoriasSelecionadas}
       />
 
       {erro && <Alert severity="error">{erro}</Alert>}

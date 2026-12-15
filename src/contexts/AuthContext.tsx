@@ -6,19 +6,16 @@ import {
 } from "../services/api/api";
 import { useNavigate } from "react-router-dom";
 import { guardarPreferencias } from "../utils/preferencias";
+import { lerJson, salvar } from "../utils/armazenamento";
+import type { UsuarioResponse3 } from "../models/usuario/UsuarioResponse";
 
 export interface TokenData {
   token: string;
   expiration: string;
 }
 
-export type User = {
-  id: string;
-  primeiroNome: string;
-  segundoNome: string;
-  nomeCompleto: string;
-  email: string;
-};
+// o mesmo do GET /Usuarios/me
+export type User = UsuarioResponse3;
 
 type AuthContextType = {
   tokenData: TokenData | null;
@@ -38,15 +35,10 @@ export const AuthContext = createContext({} as AuthContextType);
 export function AuthProvider({ children }: AuthProviderProps) {
   const navigate = useNavigate();
   const [tokenData, setTokenData] = useState<TokenData | null>(null);
-  const [user, setUserObj] = useState<User | null>(() => {
-    // valor corrompido ou storage bloqueado (aba anônima) não pode derrubar o app: segue sem sessão
-    try {
-      const salvo = localStorage.getItem("user");
-      return salvo ? JSON.parse(salvo) : null;
-    } catch {
-      return null;
-    }
-  });
+  // valor corrompido ou storage bloqueado (aba anônima) não pode derrubar o app: segue sem sessão
+  const [user, setUserObj] = useState<User | null>(
+    () => lerJson("user") as User | null,
+  );
   // sem usuário salvo não há sessão para restaurar
   const [inicializando, setInicializando] = useState(user !== null);
 
@@ -85,12 +77,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   function setUser(u: User) {
     setUserObj(u);
-
-    try {
-      localStorage.setItem("user", JSON.stringify(u));
-    } catch {
-      // sem storage o usuário vale só nesta aba
-    }
+    salvar("user", JSON.stringify(u)); // sem storage o usuário vale só nesta aba
   }
 
   return (

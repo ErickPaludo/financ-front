@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
   Divider,
-  Icon,
-  InputAdornment,
   List,
   ListItemButton,
   Paper,
@@ -10,8 +8,8 @@ import {
   Typography,
 } from "@mui/material";
 
-import CampoTexto from "../../props/campo-texto/CampoTexto";
 import { normalizarNome } from "../../utils/formatacao";
+import CampoBusca from "../../props/campo-texto/CampoBusca";
 
 type PropListaPesquisa<T> = {
   itens: T[];
@@ -47,20 +45,11 @@ function ListaPesquisa<T>({
   return (
     <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
       <Stack spacing={1} sx={{ p: 1.5 }}>
-        <CampoTexto
+        <CampoBusca
           placeholder={placeholder}
+          rotuloAcessivel={placeholder}
           valor={pesquisa}
           setValor={setPesquisa}
-          slotProps={{
-            htmlInput: { "aria-label": placeholder },
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Icon fontSize="small">search</Icon>
-                </InputAdornment>
-              ),
-            },
-          }}
         />
         <Typography variant="caption" sx={{ color: "text.secondary" }}>
           {termo

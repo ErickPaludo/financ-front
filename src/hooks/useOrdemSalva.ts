@@ -1,18 +1,15 @@
 import { useState } from "react";
 
 import type { Id } from "../utils/ordem";
+import { lerJson, salvar } from "../utils/armazenamento";
 
 // shortcut: a ordem fica só neste navegador (localStorage; o logout guarda por e-mail).
 // Para valer em qualquer dispositivo, o backend precisa guardar a posição de cada item.
 function lerOrdem(chave: string): Id[] {
-  try {
-    const salvo = JSON.parse(localStorage.getItem(chave) ?? "[]");
-    return Array.isArray(salvo)
-      ? salvo.filter((id) => typeof id === "number" || typeof id === "string")
-      : [];
-  } catch {
-    return [];
-  }
+  const salvo = lerJson(chave);
+  return Array.isArray(salvo)
+    ? salvo.filter((id) => typeof id === "number" || typeof id === "string")
+    : [];
 }
 
 // Ordem definida pelo usuário arrastando, salva no localStorage na chave dada
@@ -22,11 +19,7 @@ export function useOrdemSalva<K extends Id>(chave: string) {
 
   const salvarOrdem = (novosIds: K[]) => {
     setIds(novosIds);
-    try {
-      localStorage.setItem(chave, JSON.stringify(novosIds));
-    } catch {
-      // sem persistência: a ordem vale só até recarregar a página
-    }
+    salvar(chave, JSON.stringify(novosIds));
   };
 
   return { ids, salvarOrdem };

@@ -59,9 +59,9 @@ const LayoutAutenticacao: React.FC<PropLayoutAutenticacao> = ({
 
         <div className="fnc-login-card">
           {/* sem sessão, "/" mostra a Landing */}
-          <RouterLink to="/" className="fnc-login-brand" aria-label="FinancHub: voltar para a página inicial">
+          <RouterLink to="/" className="fnc-login-brand" aria-label="Financ Hub: voltar para a página inicial">
             <img src={escuro ? logoClara : logoAzul} alt="" className="fnc-login-logo" />
-            <span className="fnc-login-brand-name">FinancHub</span>
+            <span className="fnc-login-brand-name">Financ Hub</span>
           </RouterLink>
 
           <div className="fnc-login-heading">

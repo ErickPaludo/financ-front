@@ -37,6 +37,7 @@ import {
 } from "./preferenciasTabela";
 import { CONSULTA_CELULAR } from "../../estilos";
 import LinhasSeparadas from "./LinhasSeparadas";
+import { lerSalvo, salvar as gravar } from "../../utils/armazenamento";
 
 export type ColunaTabela<T> = {
   titulo: string;
@@ -87,6 +88,8 @@ type PropTabelaDados<T> = {
   // botões extras da tela, no mesmo grupo dos ícones da tabela (não se separam ao quebrar a linha)
   acoes?: ReactNode;
   selecao?: SelecaoTabela;
+  // botões no início de cada linha, depois da caixa de seleção (ex.: menu de 3 pontos); fora das colunas, não some nem ordena
+  acoesLinha?: (linha: T) => ReactNode;
 };
 
 // Tabela com colunas reordenáveis (arrastando o cabeçalho ou pelo menu "Colunas"),
@@ -109,6 +112,7 @@ function TabelaDados<T extends object>({
   direcaoInicial = "asc",
   acoes,
   selecao,
+  acoesLinha,
 }: PropTabelaDados<T>) {
   const chaves = colunas.map((c) => c.chave as string);
   const [prefs, setPrefs] = useState<PreferenciasTabela>(() => {
@@ -124,15 +128,9 @@ function TabelaDados<T extends object>({
   const [aviso, setAviso] = useState<string | null>(null);
   const [ancoraColunas, setAncoraColunas] = useState<HTMLElement | null>(null);
   const [arrastando, setArrastando] = useState<string | null>(null);
-  const [linhasLigadas, setLinhasLigadas] = useState(() => {
-    try {
-      return (
-        localStorage.getItem(`linhasSeparadas:${idPreferencias}`) === "true"
-      );
-    } catch {
-      return false;
-    }
-  });
+  const [linhasLigadas, setLinhasLigadas] = useState(
+    () => lerSalvo(`linhasSeparadas:${idPreferencias}`) === "true",
+  );
 
   const porChave = new Map(colunas.map((c) => [c.chave as string, c]));
   const visiveis = prefs.ordem
@@ -162,25 +160,19 @@ function TabelaDados<T extends object>({
         ? marcadas.filter((c) => c !== chave)
         : [...marcadas, chave],
     );
-  const colunasExtras = selecao ? 1 : 0;
+  const colunasExtras = (selecao ? 1 : 0) + (acoesLinha ? 1 : 0);
 
   const alterado = JSON.stringify(prefs) !== salvas;
   // com a barra superior (celular) a tabela não cabe: força as linhas separadas (sem mudar a preferência)
   const telaEstreita = useMediaQuery(CONSULTA_CELULAR);
-  const emLinhas = soLinhas || (permitirLinhas && (telaEstreita || linhasLigadas));
+  const emLinhas =
+    soLinhas || (permitirLinhas && (telaEstreita || linhasLigadas));
 
   // o formato é gravado assim que muda (não espera o "Salvar" das colunas)
   const alternarLinhas = () => {
     setLinhasLigadas(!linhasLigadas);
-    try {
-      if (idPreferencias)
-        localStorage.setItem(
-          `linhasSeparadas:${idPreferencias}`,
-          String(!linhasLigadas),
-        );
-    } catch {
-      // localStorage bloqueado: vale só até recarregar a página
-    }
+    if (idPreferencias)
+      gravar(`linhasSeparadas:${idPreferencias}`, String(!linhasLigadas));
   };
   // colunas na ordem da tela e todas visíveis
   const colunasOriginais =
@@ -375,6 +367,7 @@ function TabelaDados<T extends object>({
           linhas={linhasOrdenadas}
           colunas={visiveis}
           onClicarLinha={onClicarLinha}
+          acoesLinha={acoesLinha}
           chaveLinha={chaveLinha}
           mensagemVazia={mensagemVazia}
           carregando={carregando}
@@ -463,6 +456,13 @@ function TabelaDados<T extends object>({
                     />
                   </TableCell>
                 )}
+                {acoesLinha && (
+                  <TableCell
+                    padding="checkbox"
+                    aria-label="Ações"
+                    sx={{ cursor: "default" }}
+                  />
+                )}
                 {visiveis.map((coluna) => {
                   const o = prefs.ordenacao;
                   const ativa = o?.chave === coluna.chave;
@@ -532,6 +532,14 @@ function TabelaDados<T extends object>({
                             input: { "aria-label": "Selecionar linha" },
                           }}
                         />
+                      </TableCell>
+                    )}
+                    {acoesLinha && (
+                      <TableCell
+                        padding="checkbox"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {acoesLinha(linha)}
                       </TableCell>
                     )}
                     {visiveis.map((coluna) => (

@@ -27,6 +27,7 @@ type PropLinhasSeparadas<T> = {
   linhas: T[];
   colunas: ColunaTabela<T>[]; // só as visíveis, na ordem escolhida
   onClicarLinha?: (linha: T) => void;
+  acoesLinha?: (linha: T) => ReactNode;
   chaveLinha: (linha: T, indice: number) => Key;
   mensagemVazia: string;
   carregando: boolean;
@@ -51,6 +52,7 @@ function LinhasSeparadas<T extends object>({
   linhas,
   colunas,
   onClicarLinha,
+  acoesLinha,
   chaveLinha,
   mensagemVazia,
   carregando,
@@ -142,7 +144,9 @@ function LinhasSeparadas<T extends object>({
                 const inverter = { asc: "desc", desc: "asc" } as const;
                 setOrdenacao({
                   chave: coluna.chave,
-                  direcao: ativa ? inverter[ordenacao!.direcao] : direcaoInicial,
+                  direcao: ativa
+                    ? inverter[ordenacao!.direcao]
+                    : direcaoInicial,
                 });
                 setAncora(null);
               }}
@@ -235,6 +239,22 @@ function LinhasSeparadas<T extends object>({
                           input: { "aria-label": "Selecionar linha" },
                         }}
                       />
+                    </Box>
+                  )}
+                  {acoesLinha && (
+                    // o clique nas ações não abre a linha
+                    <Box
+                      onClick={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      // o card sem clique fica disabled (pointer-events: none), as ações não
+                      sx={{
+                        flexShrink: 0,
+                        alignSelf: "flex-start",
+                        ml: selecao ? -1.5 : -1,
+                        pointerEvents: "auto",
+                      }}
+                    >
+                      {acoesLinha(linha)}
                     </Box>
                   )}
                   <Box

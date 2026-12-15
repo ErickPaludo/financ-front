@@ -56,7 +56,7 @@ const Carrossel: React.FC<{ imagens: Imagem[]; onAbrir: (img: Imagem) => void; c
       className={className}
       role="region"
       aria-roledescription="carrossel"
-      aria-label="Telas do FinancHub"
+      aria-label="Telas do Financ Hub"
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       onFocus={() => setPausado(true)}

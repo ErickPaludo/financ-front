@@ -17,7 +17,9 @@ import type {
 import TabelaDados, {
   type ColunaTabela,
 } from "../../../componentes/tabela-dados/TabelaDados";
-import ConclusaoMovimentacao from "../conclusao-movimentacao/ConclusaoMovimentacao";
+import ConclusaoMovimentacao, {
+  type AcaoMovimentacao,
+} from "../conclusao-movimentacao/ConclusaoMovimentacao";
 import AcaoEmMassa, {
   type TipoAcaoEmMassa,
 } from "../acoes-em-massa/AcaoEmMassa";
@@ -295,9 +297,15 @@ const TabelaMovimentacao: React.FC<PropTabelaMovimentacao> = ({
     { acao: "categorias", rotulo: "Alterar categorias", icone: "sell" },
     { acao: "excluir", rotulo: "Excluir", icone: "delete" },
   ];
-  const [movSelecionada, setMovSelecionada] = useState<Movimentacao | null>(
-    null,
-  );
+  // menu de 3 pontos de uma linha e a ação escolhida nele
+  const [menuLinha, setMenuLinha] = useState<{
+    ancora: HTMLElement;
+    mov: Movimentacao;
+  } | null>(null);
+  const [acaoLinha, setAcaoLinha] = useState<{
+    acao: AcaoMovimentacao;
+    mov: Movimentacao;
+  } | null>(null);
   // memo: a TabelaDados reordena as linhas sempre que as colunas mudam
   const colunasMemo = useMemo(() => colunas(ocultarValores), [ocultarValores]);
 
@@ -313,8 +321,26 @@ const TabelaMovimentacao: React.FC<PropTabelaMovimentacao> = ({
             ? { selecionadas, setSelecionadas }
             : undefined
         }
-        // visualizador não altera nada: a linha nem abre
-        onClicarLinha={podeEditar ? setMovSelecionada : undefined}
+        // visualizador não altera nada: sem o menu da linha
+        acoesLinha={
+          podeEditar
+            ? (mov) => (
+                <Tooltip title="Ações">
+                  <IconButton
+                    size="small"
+                    color="inherit"
+                    aria-label={`Ações de ${mov.titulo}`}
+                    aria-haspopup="menu"
+                    onClick={(e) =>
+                      setMenuLinha({ ancora: e.currentTarget, mov })
+                    }
+                  >
+                    <Icon>more_vert</Icon>
+                  </IconButton>
+                </Tooltip>
+              )
+            : undefined
+        }
         mensagemVazia="Nenhuma movimentação no período."
         barra={filtros}
         acoes={
@@ -397,6 +423,44 @@ const TabelaMovimentacao: React.FC<PropTabelaMovimentacao> = ({
         ))}
       </Menu>
 
+      <Menu
+        anchorEl={menuLinha?.ancora}
+        open={Boolean(menuLinha)}
+        onClose={() => setMenuLinha(null)}
+      >
+        {menuLinha &&
+          [
+            menuLinha.mov.concluido
+              ? { acao: "concluir" as const, rotulo: "Extornar", icone: "undo" }
+              : {
+                  acao: "concluir" as const,
+                  rotulo: "Concluir",
+                  icone: "check_circle",
+                },
+            { acao: "alterar" as const, rotulo: "Alterar", icone: "edit" },
+            {
+              acao: "copiar" as const,
+              rotulo: "Copiar",
+              icone: "content_copy",
+            },
+            { acao: "excluir" as const, rotulo: "Deletar", icone: "delete" },
+          ].map(({ acao, rotulo, icone }) => (
+            <MenuItem
+              key={acao}
+              onClick={() => {
+                setAcaoLinha({ acao, mov: menuLinha.mov });
+                setMenuLinha(null);
+              }}
+              sx={acao === "excluir" ? { color: "error.main" } : undefined}
+            >
+              <ListItemIcon sx={{ color: "inherit" }}>
+                <Icon fontSize="small">{icone}</Icon>
+              </ListItemIcon>
+              {rotulo}
+            </MenuItem>
+          ))}
+      </Menu>
+
       {acaoEmMassa && (
         <AcaoEmMassa
           acao={acaoEmMassa}
@@ -411,11 +475,12 @@ const TabelaMovimentacao: React.FC<PropTabelaMovimentacao> = ({
         />
       )}
 
-      {movSelecionada && (
+      {acaoLinha && (
         <ConclusaoMovimentacao
-          onClose={() => setMovSelecionada(null)}
+          acao={acaoLinha.acao}
+          onClose={() => setAcaoLinha(null)}
           buscaMovimentacoes={buscaMovimentacoes}
-          movimentacaoSelecionada={movSelecionada}
+          movimentacaoSelecionada={acaoLinha.mov}
         />
       )}
     </>

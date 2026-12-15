@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from "react";
+import { useContext } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import BotaoOcultarValores from "../../componentes/botao-ocultar-valores/BotaoOcultarValores";
 
@@ -6,6 +6,9 @@ import type { ConteudoContas } from "../../models/contas-usuarios/GetContasBanca
 import { AuthContext } from "../../contexts/AuthContext";
 import { exibirMoeda } from "../../utils/formatacao";
 import TituloPagina from "../../componentes/titulo-pagina/TituloPagina";
+import FaixaResumo, {
+  SegmentoResumo,
+} from "../../componentes/faixa-resumo/FaixaResumo";
 
 const saudacao = () => {
   const hora = new Date().getHours();
@@ -23,29 +26,6 @@ type PropResumoContas = {
   ocultarValores: boolean;
   onAlternarOcultar: () => void;
 };
-
-const rotulo = { fontSize: 13, fontWeight: 500, color: "var(--fnc-tx-apoio)" };
-const numero = {
-  fontWeight: 700,
-  lineHeight: 1.2,
-  letterSpacing: "-0.02em",
-  fontVariantNumeric: "tabular-nums",
-  mt: 0.5,
-};
-
-// Coluna do card de resumo. As divisórias são sombras de 1px à direita e embaixo:
-// o card corta as da borda, então ficam certas com 4, 2 ou 1 coluna por linha.
-const Coluna: React.FC<{ children: ReactNode }> = ({ children }) => (
-  <Box
-    sx={{
-      p: "22px 24px",
-      boxShadow:
-        "1px 0 0 0 var(--fnc-tx-divisoria), 0 1px 0 0 var(--fnc-tx-divisoria)",
-    }}
-  >
-    {children}
-  </Box>
-);
 
 // Topo da tela inicial: saudação, "Minhas contas", botões e o card de resumo do patrimônio.
 const ResumoContas: React.FC<PropResumoContas> = ({
@@ -86,63 +66,33 @@ const ResumoContas: React.FC<PropResumoContas> = ({
       </Stack>
 
       {conteudo && (
-        <Box
-          className="surgir-filhos"
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            bgcolor: "var(--fnc-tx-superficie)",
-            border: "1px solid var(--fnc-tx-borda)",
-            borderRadius: "16px",
-            overflow: "hidden", // corta as divisórias que caem na borda
-          }}
-        >
-          <Coluna>
-            <Typography sx={rotulo}>Patrimônio total</Typography>
-            <Typography
-              sx={{ ...numero, fontSize: 30, color: "var(--fnc-tx-texto)" }}
-            >
-              {exibirMoeda(conteudo.saldoRealizado, ocultarValores)}
-            </Typography>
-            <Typography sx={{ fontSize: 12, color: "var(--fnc-tx-apoio)", mt: 0.5 }}>
-              {noTotal} de {contas.length} contas no total
-            </Typography>
-          </Coluna>
-
-          <Coluna>
-            <Typography sx={rotulo}>Projetado</Typography>
-            <Typography
-              sx={{
-                ...numero,
-                fontSize: 30,
-                color:
-                  conteudo.saldoProjetado < 0 && !ocultarValores
-                    ? "var(--fnc-tx-despesa)"
-                    : "var(--fnc-tx-texto)",
-              }}
-            >
-              {exibirMoeda(conteudo.saldoProjetado, ocultarValores)}
-            </Typography>
-          </Coluna>
-
-          <Coluna>
-            <Typography sx={rotulo}>↑ Receitas pendentes</Typography>
-            <Typography
-              sx={{ ...numero, fontSize: 24, color: "var(--fnc-tx-receita)" }}
-            >
-              {exibirMoeda(conteudo.entradaPendente, ocultarValores)}
-            </Typography>
-          </Coluna>
-
-          <Coluna>
-            <Typography sx={rotulo}>↓ Despesas pendentes</Typography>
-            <Typography
-              sx={{ ...numero, fontSize: 24, color: "var(--fnc-tx-despesa)" }}
-            >
-              {exibirMoeda(conteudo.saidaPendente, ocultarValores)}
-            </Typography>
-          </Coluna>
-        </Box>
+        // a mesma faixa de resumo da tela da conta
+        <FaixaResumo colunas={4}>
+          <SegmentoResumo
+            rotulo="Patrimônio total"
+            valor={exibirMoeda(conteudo.saldoRealizado, ocultarValores)}
+            detalhe={`${noTotal} de ${contas.length} contas no total`}
+          />
+          <SegmentoResumo
+            rotulo="Projetado"
+            valor={exibirMoeda(conteudo.saldoProjetado, ocultarValores)}
+            corValor={
+              conteudo.saldoProjetado < 0 && !ocultarValores
+                ? "var(--fnc-tx-despesa)"
+                : undefined
+            }
+          />
+          <SegmentoResumo
+            rotulo="↑ Receitas pendentes"
+            valor={exibirMoeda(conteudo.entradaPendente, ocultarValores)}
+            corValor="var(--fnc-tx-receita)"
+          />
+          <SegmentoResumo
+            rotulo="↓ Despesas pendentes"
+            valor={exibirMoeda(conteudo.saidaPendente, ocultarValores)}
+            corValor="var(--fnc-tx-despesa)"
+          />
+        </FaixaResumo>
       )}
     </Stack>
   );

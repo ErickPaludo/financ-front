@@ -42,7 +42,7 @@ export type CoresBarraLateral = {
   item: string; // texto e ícone dos itens do menu
   itemHover: string;
   itemHoverTexto: string;
-  titulo: string; // "FinancHub" e nome do usuário
+  titulo: string; // "Financ Hub" e nome do usuário
   apoio: string; // subtítulo, seções, versão e e-mail
   itemAtivo: string; // fundo do item selecionado (texto branco)
   perigo: string; // "Sair da Conta"

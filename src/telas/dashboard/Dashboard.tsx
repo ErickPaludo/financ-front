@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -11,6 +12,7 @@ import {
   Box,
   Icon,
   IconButton,
+  Portal,
   Stack,
   ToggleButton,
   ToggleButtonGroup,
@@ -30,7 +32,7 @@ import { PROPS_ALCA, useOrdemArrastavel } from "../../hooks/useOrdemArrastavel";
 import { useOrdemSalva } from "../../hooks/useOrdemSalva";
 import { useFlagSalva, useOpcaoSalva } from "../../hooks/useFlagSalva";
 import { CoresClaro, CoresEscuro } from "../../cores";
-import { estiloBotaoSecundario } from "../../estilos";
+import { estiloBotaoSecundario, estiloVidro } from "../../estilos";
 import {
   TIPO_MOVIMENTACAO,
   type GetMovimentacoes,
@@ -57,7 +59,6 @@ import CenariosDashboard from "./cenarios-dashboard/CenariosDashboard";
 import { filtrosDoCenario } from "./cenariosDashboard";
 import { useSaldosNoPeriodo } from "./useSaldosNoPeriodo";
 import {
-  agruparCategoriasPorPeriodo,
   agruparPorCategoria,
   agruparPorPeriodo,
   type Agrupamento,
@@ -67,6 +68,7 @@ import {
   semCategoriasIgnoradas,
 } from "./agrupamento";
 import "../movimentacoes/Movimentacoes.css";
+import { lerJson, salvar } from "../../utils/armazenamento";
 
 // marcas do eixo curtas ("R$ 1,2 mil"): o valor exato fica no tooltip
 
@@ -102,32 +104,73 @@ const ESTILO_GRAFICO = {
 // (e do <main>) vira a referência do "fixed" e o valor aparecia longe do mouse. No body, não.
 const TOOLTIP_NO_BODY = { tooltip: { container: document.body } };
 
+type Retangulo = { top: number; left: number; width: number; height: number };
+
+// Enquanto `ativo`, o retângulo da área central (à direita da barra lateral), acompanhando a
+// barra recolher e a janela mudar; Esc chama `aoEsc`.
+const useAreaCentral = (ativo: boolean, aoEsc: () => void) => {
+  const [area, setArea] = useState<Retangulo | null>(null);
+  useEffect(() => {
+    if (!ativo) return;
+    const elemento = document.querySelector(".area-central");
+    if (!elemento) return;
+    const medir = () => {
+      const { top, left, width, height } = elemento.getBoundingClientRect();
+      setArea({ top, left, width, height });
+    };
+    const observador = new ResizeObserver(medir);
+    observador.observe(elemento);
+    window.addEventListener("resize", medir);
+    const teclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") aoEsc();
+    };
+    window.addEventListener("keydown", teclar);
+    return () => {
+      observador.disconnect();
+      window.removeEventListener("resize", medir);
+      window.removeEventListener("keydown", teclar);
+    };
+  }, [ativo, aoEsc]);
+  return ativo ? area : null;
+};
+
 type PropCardGrafico = {
   id: string;
   titulo: string;
   resumo: ReactNode; // à direita do título (totais)
-  children: ReactNode;
+  // o gráfico; maximizado = na área central: sem altura fixa, ocupa o que sobra
+  children: (maximizado: boolean) => ReactNode;
+  filtros?: ReactNode; // barra de filtros, só no maximizado (no card, a da tela já está acima)
+  icones?: ReactNode; // botões de ícone: numa linha só com o Maximizar, também no celular
 };
 
-// Card de vidro fosco (o mesmo da tabela de transações) com título e resumo no topo.
+// Card de vidro fosco (o mesmo da tabela de transações) com título e resumo no topo e o botão
+// Maximizar (o mesmo ícone da tabela da tela da conta): abre o gráfico sobre a área central,
+// com a barra lateral visível e clicável (pedido do usuário). Esc ou o botão restauram.
 const CardGrafico: React.FC<PropCardGrafico> = ({
   id,
   titulo,
   resumo,
   children,
-}) => (
-  <Box
-    component="section"
-    aria-labelledby={id}
-    sx={{
-      p: { xs: 2, md: 3 },
-      bgcolor: "color-mix(in srgb, var(--fnc-tx-superficie) 55%, transparent)",
-      backdropFilter: "blur(16px) saturate(140%)",
-      border: "1px solid var(--fnc-tx-borda)",
-      borderRadius: "16px",
-      color: "var(--fnc-tx-texto)",
-    }}
-  >
+  filtros,
+  icones,
+}) => {
+  const [maximizado, setMaximizado] = useState(false);
+  const restaurar = useCallback(() => setMaximizado(false), []);
+  const area = useAreaCentral(maximizado, restaurar);
+  const botao = (max: boolean) => (
+    <Tooltip title={max ? "Restaurar" : "Maximizar"}>
+      <IconButton
+        autoFocus={max}
+        aria-label={`${max ? "Restaurar" : "Maximizar"} o gráfico ${titulo}`}
+        onClick={() => setMaximizado(!max)}
+        sx={{ color: "var(--fnc-tx-apoio)" }}
+      >
+        <Icon>{max ? "fullscreen_exit" : "fullscreen"}</Icon>
+      </IconButton>
+    </Tooltip>
+  );
+  const cabecalho = (max: boolean) => (
     <Stack
       direction="row"
       sx={{
@@ -140,29 +183,91 @@ const CardGrafico: React.FC<PropCardGrafico> = ({
     >
       <Stack
         direction="row"
-        sx={{ alignItems: "center", gap: 0.5, cursor: "grab" }}
+        sx={{ alignItems: "center", gap: 0.5, cursor: max ? "auto" : "grab" }}
       >
         {/* só indica que o card arrasta (o card inteiro é arrastável) */}
-        <Icon
-          aria-hidden
-          {...PROPS_ALCA}
-          sx={{ fontSize: 20, color: "var(--fnc-tx-apoio)" }}
-        >
-          drag_indicator
-        </Icon>
+        {!max && (
+          <Icon
+            aria-hidden
+            {...PROPS_ALCA}
+            sx={{ fontSize: 20, color: "var(--fnc-tx-apoio)" }}
+          >
+            drag_indicator
+          </Icon>
+        )}
         <Typography
-          id={id}
+          id={max ? `${id}-max` : id}
           component="h2"
-          sx={{ fontSize: 16, fontWeight: 600 }}
+          sx={{ fontSize: max ? 18 : 16, fontWeight: 600 }}
         >
           {titulo}
         </Typography>
       </Stack>
-      {resumo}
+      <Stack
+        direction="row"
+        sx={{ alignItems: "center", gap: 1, flexWrap: "wrap", minWidth: 0 }}
+      >
+        {resumo}
+        {/* os ícones nunca se separam (pedido do usuário); no celular, mais juntos para caber */}
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            flexWrap: "nowrap",
+            gap: { xs: 0.5, sm: 1 },
+            "& .MuiToggleButton-root": { p: { xs: "4px", sm: "7px" } },
+            "& .MuiIconButton-root": { p: { xs: "4px", sm: "8px" } },
+          }}
+        >
+          {icones}
+          {botao(max)}
+        </Stack>
+      </Stack>
     </Stack>
-    {children}
-  </Box>
-);
+  );
+
+  return (
+    <Box
+      component="section"
+      aria-labelledby={id}
+      sx={{
+        p: { xs: 2, md: 3 },
+        ...estiloVidro,
+        border: "1px solid var(--fnc-tx-borda)",
+        borderRadius: "16px",
+        color: "var(--fnc-tx-texto)",
+      }}
+    >
+      {cabecalho(false)}
+      {/* no card, o gráfico de sempre; maximizado, ele vai para a área central */}
+      {!area && children(false)}
+      {area && (
+        // no body, que tem as variáveis --fnc-tx-* da página: dentro do card, o
+        // backdrop-filter dele prenderia o position: fixed
+        <Portal>
+          <Box
+            role="dialog"
+            aria-labelledby={`${id}-max`}
+            sx={{
+              position: "fixed",
+              ...area,
+              zIndex: "appBar", // acima da página, abaixo de menus e tooltips
+              display: "flex",
+              flexDirection: "column",
+              p: { xs: 2, md: 3 },
+              ...estiloVidro, // o mesmo do card não maximizado (pedido do usuário)
+              color: "var(--fnc-tx-texto)",
+            }}
+          >
+            {filtros && <Box sx={{ mb: 1.5 }}>{filtros}</Box>}
+            {cabecalho(true)}
+            <Box sx={{ flex: 1, minHeight: 0 }}>{children(true)}</Box>
+          </Box>
+        </Portal>
+      )}
+    </Box>
+  );
+};
 
 type IdGrafico = "saidas" | "entradas" | "entradas-saidas";
 
@@ -321,7 +426,11 @@ const CURVAS: OpcaoFormato<TipoCurva>[] = [
 
 // Agrupar os gráficos no tempo, independente do tamanho do período (pedido do usuário)
 const AGRUPAMENTOS: OpcaoFormato<Agrupamento>[] = [
-  { valor: "auto", rotulo: "Automático (por dia até 2 meses)", icone: "auto_mode" },
+  {
+    valor: "auto",
+    rotulo: "Automático (por dia até 2 meses)",
+    icone: "auto_mode",
+  },
   { valor: "dia", rotulo: "Por dia", icone: "calendar_view_day" },
   { valor: "mes", rotulo: "Por mês", icone: "calendar_month" },
 ];
@@ -330,58 +439,29 @@ const FORMATOS_ENTRADAS_SAIDAS: OpcaoFormato<"linha" | "barra">[] = [
   { valor: "linha", rotulo: "Linhas", icone: "show_chart" },
   { valor: "barra", rotulo: "Barras", icone: "bar_chart" },
 ];
-type FormatoCategorias = "pizza" | "linha";
-const FORMATOS_CATEGORIAS: OpcaoFormato<FormatoCategorias>[] = [
-  { valor: "pizza", rotulo: "Pizza", icone: "donut_large" },
-  { valor: "linha", rotulo: "Linhas no período", icone: "show_chart" },
-];
 
 type PropPizzaCategorias = {
   id: string;
   titulo: string;
   movimentacoes: Movimentacao[];
   tipo: number; // TIPO_MOVIMENTACAO
-  inicio: string; // período, para o eixo do modo linhas
-  fim: string;
-  agrupamento: Agrupamento;
   carregando: boolean;
   moeda: (valor: number) => string;
-  marcaEixo: (valor: number) => string;
-  // no Dashboard: em pizza o card ocupa meia largura, em linhas a largura toda
-  formato: FormatoCategorias;
-  setFormato: (formato: FormatoCategorias) => void;
+  filtros: ReactNode; // barra de filtros, no gráfico maximizado
 };
 
 // Rosca com o total do tipo por categoria, cada fatia na cor da categoria (a mesma dos chips).
-// O percentual só nas fatias grandes o bastante; o valor exato no tooltip. No modo "linhas",
-// as mesmas categorias viram uma linha cada ao longo do período.
+// O percentual só nas fatias grandes o bastante; o valor exato no tooltip.
 const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
   id,
   titulo,
   movimentacoes,
   tipo,
-  inicio,
-  fim,
-  agrupamento,
   carregando,
   moeda,
-  marcaEixo,
-  formato,
-  setFormato,
+  filtros,
 }) => {
   const { semCategoria } = useCoresGrafico();
-  const noTempo = useMemo(
-    () =>
-      agruparCategoriasPorPeriodo(
-        movimentacoes,
-        tipo,
-        semCategoria,
-        inicio,
-        fim,
-        agrupamento,
-      ),
-    [movimentacoes, tipo, semCategoria, inicio, fim, agrupamento],
-  );
   const fatias = useMemo(
     () => agruparPorCategoria(movimentacoes, tipo, semCategoria),
     [movimentacoes, tipo, semCategoria],
@@ -405,6 +485,7 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
     <CardGrafico
       id={id}
       titulo={titulo}
+      filtros={filtros}
       resumo={
         <Stack
           direction="row"
@@ -412,38 +493,12 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
           sx={{ alignItems: "center", flexWrap: "wrap", gap: 1.5, minWidth: 0 }}
         >
           <Typography sx={textoResumo}>Total {moeda(total)}</Typography>
-          <SeletorFormato
-            opcoes={FORMATOS_CATEGORIAS}
-            valor={formato}
-            setValor={setFormato}
-          />
         </Stack>
       }
     >
-      {formato === "linha" ? (
-        <LineChart
-          height={240}
-          loading={carregando}
-          localeText={ptBRLocaleText}
-          dataset={noTempo.pontos}
-          xAxis={[{ scaleType: "point", dataKey: "rotulo" }]}
-          yAxis={[{ position: "left", valueFormatter: marcaEixo, width: 72 }]}
-          series={noTempo.categorias.map((c) => ({
-            dataKey: `c${c.id}`,
-            label: c.label,
-            color: c.color,
-            // null tira a categoria do tooltip: só as que têm valor naquela data
-            valueFormatter: (valor: number | null) =>
-              valor ? moeda(valor) : null,
-            showMark: noTempo.pontos.length <= 31,
-          }))}
-          grid={{ horizontal: true }}
-          slotProps={TOOLTIP_NO_BODY}
-          sx={ESTILO_GRAFICO}
-        />
-      ) : (
+      {(maximizado) => (
         <PieChart
-          height={240}
+          height={maximizado ? undefined : 240}
           loading={carregando}
           localeText={ptBRLocaleText}
           series={[
@@ -492,16 +547,8 @@ const Dashboard: React.FC = () => {
   // ao abrir sem categorias na URL, aplicado uma vez
   const chaveCategorias = `dashboardCategorias:${contaAtual.idConta}`;
   const alterarFiltros = (mudanca: Partial<FiltrosMovimentacao>) => {
-    if (mudanca.categorias) {
-      try {
-        localStorage.setItem(
-          chaveCategorias,
-          JSON.stringify(mudanca.categorias),
-        );
-      } catch {
-        // sem persistência: vale só até sair do dashboard
-      }
-    }
+    if (mudanca.categorias)
+      salvar(chaveCategorias, JSON.stringify(mudanca.categorias));
     alterarFiltrosUrl(mudanca);
   };
   const restaurouCategorias = useRef("");
@@ -509,12 +556,7 @@ const Dashboard: React.FC = () => {
     if (restaurouCategorias.current === chaveCategorias) return;
     restaurouCategorias.current = chaveCategorias;
     if (filtros.categorias.length) return; // a URL manda (link com filtros)
-    let salvas: unknown = [];
-    try {
-      salvas = JSON.parse(localStorage.getItem(chaveCategorias) ?? "[]");
-    } catch {
-      return;
-    }
+    const salvas = lerJson(chaveCategorias);
     if (
       Array.isArray(salvas) &&
       salvas.length &&
@@ -589,9 +631,18 @@ const Dashboard: React.FC = () => {
   );
 
   const pontos = useMemo(() => {
-    const agrupados = agruparPorPeriodo(movimentacoes, inicio, fim, agrupamento);
+    const agrupados = agruparPorPeriodo(
+      movimentacoes,
+      inicio,
+      fim,
+      agrupamento,
+    );
     // início e fim de cada dia ou mês: o duplo clique abre a tela da conta nesse período
-    const { porMes, pontos: limites } = limitesDosPontos(inicio, fim, agrupamento);
+    const { porMes, pontos: limites } = limitesDosPontos(
+      inicio,
+      fim,
+      agrupamento,
+    );
     const resultado = [];
     let acumulada = 0;
     for (let i = 0; i < agrupados.length; i++) {
@@ -643,12 +694,12 @@ const Dashboard: React.FC = () => {
   const saldoFinal =
     saldo.saldos?.at(-1) ??
     (dados
-    ? saldosSemEscondidas(
-        [fim],
-        [dados.conteudo.resumo.saldoRealProjetado],
-        escondidas,
-      )[0]
-    : null);
+      ? saldosSemEscondidas(
+          [fim],
+          [dados.conteudo.resumo.saldoRealProjetado],
+          escondidas,
+        )[0]
+      : null);
   const cardsSeries = [
     mostraEntradas && {
       rotulo: "Entradas",
@@ -756,7 +807,6 @@ const Dashboard: React.FC = () => {
 
   const propsGrafico = {
     onAxisClick: aoClicarNoEixo,
-    height: 260,
     loading: carregando || saldo.carregando,
     localeText: ptBRLocaleText,
     dataset: pontosGrafico,
@@ -766,14 +816,122 @@ const Dashboard: React.FC = () => {
     sx: ESTILO_GRAFICO,
   };
 
+  // filtros e cenários: no topo da tela e no gráfico maximizado (pedido do usuário)
+  const barraFiltros = (
+    <Stack
+      direction="row"
+      sx={{ flexWrap: "wrap", alignItems: "flex-end", gap: 1.5 }}
+    >
+      <FiltrosConta
+        categorias={categorias}
+        filtros={filtros}
+        alterarFiltros={alterarFiltros}
+        ignoradas={ignoradas}
+        setIgnoradas={ignorar}
+        atalhosIgnoradas={atalhosIgnoradas}
+        setAtalhosIgnoradas={salvarAtalhos}
+      />
+      <CenariosDashboard
+        key={contaAtual.idConta}
+        idConta={contaAtual.idConta}
+        filtros={filtros}
+        ignoradas={ignoradas}
+        aplicar={(cenario) => {
+          alterarFiltros(filtrosDoCenario(cenario)); // uma escrita só na URL
+          ignorar(cenario.ignoradas);
+        }}
+      />
+    </Stack>
+  );
+  // controles e gráfico de Entradas e saídas
+  // na linha do título, cada um da largura do conteúdo (pedidos do usuário); os que não cabem descem
+  const seriesEntradasSaidas = (
+    <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 1 }}>
+      {cardsSeries.map((card) => (
+        <CardSerie key={card.rotulo} {...card} ultimo={marcadas === 1} />
+      ))}
+    </Stack>
+  );
+  const iconesEntradasSaidas = (
+    <>
+      {/* só no modo linha; ao voltar das barras, a última escolha continua */}
+      {formato === "linha" && (
+        <SeletorFormato
+          opcoes={CURVAS}
+          valor={curva}
+          setValor={setCurva}
+          rotulo="Tipo de curva"
+        />
+      )}
+      <SeletorFormato
+        opcoes={FORMATOS_ENTRADAS_SAIDAS}
+        valor={formato}
+        setValor={setFormato}
+      />
+      {/* junto do "Só dias com movimentação" (pedido do usuário) */}
+      <SeletorFormato
+        opcoes={AGRUPAMENTOS}
+        valor={agrupamento}
+        setValor={setAgrupamento}
+        rotulo="Agrupar os gráficos"
+      />
+      <BotaoSerie
+        rotulo="Só dias com movimentação"
+        dica="Mostrar só os dias (ou meses) que tiveram movimentação"
+        icone="event_available"
+        cor="primary.main"
+        ligado={soComMovimento}
+        setLigado={setSoComMovimento}
+      />
+    </>
+  );
+  // sem altura: ocupa a altura do contêiner (tela cheia)
+  const graficoEntradasSaidas = (altura?: number) => (
+    <>
+      {saldo.erro && (
+        <Alert severity="error" sx={{ mb: 1 }}>
+          {saldo.erro}
+        </Alert>
+      )}
+      {/* entradas e saídas num eixo só, à esquerda: mesma escala, comparáveis pela altura */}
+      {formato === "linha" ? (
+        <LineChart
+          {...propsGrafico}
+          height={altura}
+          // linhas mais grossas: no padrão (2px) ficavam difíceis de ver (pedido do usuário)
+          sx={{
+            ...ESTILO_GRAFICO,
+            [`& .${lineClasses.line}`]: { strokeWidth: 3 },
+          }}
+          xAxis={[{ scaleType: "point", dataKey: "rotulo" }]}
+          series={series.map((serie) => ({
+            ...serie,
+            curve: curva,
+            showMark: false, // o tooltip mostra o valor de cada dia
+            connectNulls: true, // saldo de mês sem resposta: liga os vizinhos
+          }))}
+          hideLegend
+        >
+          {linhaZero}
+        </LineChart>
+      ) : (
+        <BarChart
+          {...propsGrafico}
+          height={altura}
+          xAxis={[{ scaleType: "band", dataKey: "rotulo" }]}
+          series={series}
+          borderRadius={4}
+          hideLegend
+        >
+          {linhaZero}
+        </BarChart>
+      )}
+    </>
+  );
+
   // Gráficos na ordem que o usuário escolheu arrastando (salva por usuário). Com o filtro de
   // tipo, os escondidos mantêm o lugar: a troca de posição é feita na lista completa.
-  // Pizzas lado a lado (meia largura); em linhas, ou sozinha pelo filtro de tipo, largura toda
-  // (pedido do usuário). O formato fica aqui porque decide a largura do card na grade.
-  const [formatoSaidas, setFormatoSaidas] =
-    useState<FormatoCategorias>("pizza");
-  const [formatoEntradas, setFormatoEntradas] =
-    useState<FormatoCategorias>("pizza");
+  // Pizzas lado a lado (meia largura); sozinha pelo filtro de tipo, largura toda.
   const duasPizzas = mostraSaidas && mostraEntradas;
   const graficos: {
     id: IdGrafico;
@@ -781,48 +939,7 @@ const Dashboard: React.FC = () => {
     largo: boolean;
     elemento: ReactNode;
   }[] = [
-    {
-      id: "saidas",
-      visivel: mostraSaidas,
-      largo: !duasPizzas || formatoSaidas === "linha",
-      elemento: (
-        <PizzaCategorias
-          id="titulo-pizza-saidas"
-          titulo="Saídas por categoria"
-          movimentacoes={movimentacoes}
-          tipo={TIPO_MOVIMENTACAO.Despesa}
-          inicio={inicio}
-          fim={fim}
-          agrupamento={agrupamento}
-          carregando={carregando}
-          moeda={moeda}
-          marcaEixo={marcaEixo}
-          formato={formatoSaidas}
-          setFormato={setFormatoSaidas}
-        />
-      ),
-    },
-    {
-      id: "entradas",
-      visivel: mostraEntradas,
-      largo: !duasPizzas || formatoEntradas === "linha",
-      elemento: (
-        <PizzaCategorias
-          id="titulo-pizza-entradas"
-          titulo="Entradas por categoria"
-          movimentacoes={movimentacoes}
-          tipo={TIPO_MOVIMENTACAO.Receita}
-          inicio={inicio}
-          fim={fim}
-          agrupamento={agrupamento}
-          carregando={carregando}
-          moeda={moeda}
-          marcaEixo={marcaEixo}
-          formato={formatoEntradas}
-          setFormato={setFormatoEntradas}
-        />
-      ),
-    },
+    // primeiro por padrão (sem ordem salva; pedido do usuário)
     {
       id: "entradas-saidas",
       visivel: true,
@@ -831,103 +948,44 @@ const Dashboard: React.FC = () => {
         <CardGrafico
           id="titulo-entradas-saidas"
           titulo="Entradas e saídas"
-          resumo={
-            <Stack
-              direction="row"
-              // em tela estreita os ícones descem em vez de vazar do card
-              sx={{
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 1.5,
-                minWidth: 0,
-              }}
-            >
-              {/* na linha do título, cada um da largura do conteúdo (pedidos do usuário); os que não cabem descem */}
-              <Stack
-                direction="row"
-                useFlexGap
-                sx={{ flexWrap: "wrap", gap: 1 }}
-              >
-                {cardsSeries.map((card) => (
-                  <CardSerie
-                    key={card.rotulo}
-                    {...card}
-                    ultimo={marcadas === 1}
-                  />
-                ))}
-              </Stack>
-              {/* só no modo linha; ao voltar das barras, a última escolha continua */}
-              {formato === "linha" && (
-                <SeletorFormato
-                  opcoes={CURVAS}
-                  valor={curva}
-                  setValor={setCurva}
-                  rotulo="Tipo de curva"
-                />
-              )}
-              <SeletorFormato
-                opcoes={FORMATOS_ENTRADAS_SAIDAS}
-                valor={formato}
-                setValor={setFormato}
-              />
-              {/* junto do "Só dias com movimentação" (pedido do usuário); vale também para as
-                  linhas por categoria */}
-              <SeletorFormato
-                opcoes={AGRUPAMENTOS}
-                valor={agrupamento}
-                setValor={setAgrupamento}
-                rotulo="Agrupar os gráficos"
-              />
-              <BotaoSerie
-                rotulo="Só dias com movimentação"
-                dica="Mostrar só os dias (ou meses) que tiveram movimentação"
-                icone="event_available"
-                cor="primary.main"
-                ligado={soComMovimento}
-                setLigado={setSoComMovimento}
-              />
-            </Stack>
-          }
+          filtros={barraFiltros}
+          resumo={seriesEntradasSaidas}
+          icones={iconesEntradasSaidas}
         >
-          {/* 4 colunas; no celular, 2 × 2. O filtro de tipo esconde a série do outro tipo e a
-              sobra (que precisa dos dois) */}
-          {saldo.erro && (
-            <Alert severity="error" sx={{ mb: 1 }}>
-              {saldo.erro}
-            </Alert>
-          )}
-          {/* entradas e saídas num eixo só, à esquerda: mesma escala, comparáveis pela altura */}
-          {formato === "linha" ? (
-            <LineChart
-              {...propsGrafico}
-              // linhas mais grossas: no padrão (2px) ficavam difíceis de ver (pedido do usuário)
-              sx={{
-                ...ESTILO_GRAFICO,
-                [`& .${lineClasses.line}`]: { strokeWidth: 3 },
-              }}
-              xAxis={[{ scaleType: "point", dataKey: "rotulo" }]}
-              series={series.map((serie) => ({
-                ...serie,
-                curve: curva,
-                showMark: false, // o tooltip mostra o valor de cada dia
-                connectNulls: true, // saldo de mês sem resposta: liga os vizinhos
-              }))}
-              hideLegend
-            >
-              {linhaZero}
-            </LineChart>
-          ) : (
-            <BarChart
-              {...propsGrafico}
-              xAxis={[{ scaleType: "band", dataKey: "rotulo" }]}
-              series={series}
-              borderRadius={4}
-              hideLegend
-            >
-              {linhaZero}
-            </BarChart>
-          )}
+          {(maximizado) => graficoEntradasSaidas(maximizado ? undefined : 260)}
         </CardGrafico>
+      ),
+    },
+    {
+      id: "saidas",
+      visivel: mostraSaidas,
+      largo: !duasPizzas,
+      elemento: (
+        <PizzaCategorias
+          id="titulo-pizza-saidas"
+          titulo="Saídas por categoria"
+          movimentacoes={movimentacoes}
+          tipo={TIPO_MOVIMENTACAO.Despesa}
+          carregando={carregando}
+          moeda={moeda}
+          filtros={barraFiltros}
+        />
+      ),
+    },
+    {
+      id: "entradas",
+      visivel: mostraEntradas,
+      largo: !duasPizzas,
+      elemento: (
+        <PizzaCategorias
+          id="titulo-pizza-entradas"
+          titulo="Entradas por categoria"
+          movimentacoes={movimentacoes}
+          tipo={TIPO_MOVIMENTACAO.Receita}
+          carregando={carregando}
+          moeda={moeda}
+          filtros={barraFiltros}
+        />
       ),
     },
   ];
@@ -965,30 +1023,7 @@ const Dashboard: React.FC = () => {
         </Stack>
       </Stack>
 
-      <Stack
-        direction="row"
-        sx={{ flexWrap: "wrap", alignItems: "flex-end", gap: 1.5 }}
-      >
-        <FiltrosConta
-          categorias={categorias}
-          filtros={filtros}
-          alterarFiltros={alterarFiltros}
-          ignoradas={ignoradas}
-          setIgnoradas={ignorar}
-          atalhosIgnoradas={atalhosIgnoradas}
-          setAtalhosIgnoradas={salvarAtalhos}
-        />
-        <CenariosDashboard
-          key={contaAtual.idConta}
-          idConta={contaAtual.idConta}
-          filtros={filtros}
-          ignoradas={ignoradas}
-          aplicar={(cenario) => {
-            alterarFiltros(filtrosDoCenario(cenario)); // uma escrita só na URL
-            ignorar(cenario.ignoradas);
-          }}
-        />
-      </Stack>
+      {barraFiltros}
 
       {erro && <Alert severity="error">{erro}</Alert>}
 

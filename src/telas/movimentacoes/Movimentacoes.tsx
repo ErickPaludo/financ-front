@@ -5,9 +5,9 @@ import {
   FormControlLabel,
   Icon,
   IconButton,
-  LinearProgress,
   Menu,
   MenuItem,
+  Paper,
   Stack,
   Switch,
   Tooltip,
@@ -19,7 +19,10 @@ import {
   buscarContas,
   buscarContaUsuario,
 } from "../../services/contas/contaUsuarioService";
-import type { GetMovimentacoes } from "../../models/movimentacoes/GetMovimentacoes";
+import {
+  comSinal,
+  type GetMovimentacoes,
+} from "../../models/movimentacoes/GetMovimentacoes";
 import { ContaContext } from "../../contexts/ContaContext";
 import { AuthContext } from "../../contexts/AuthContext";
 import { useCategorias } from "../../hooks/useCategorias";
@@ -34,7 +37,10 @@ import CadTransferencia from "./cad-transferencia/CadTransferencia";
 import ImportarCsv from "./importar-csv/ImportarCsv";
 import CadConvite from "../../componentes/painel-convites/CadConvite";
 import TabelaMovimentacao from "./tabela/TabelaMovimentacao";
-import CardResumo from "./card-resumo/CardResumo";
+import FaixaResumo, {
+  DIVISORIAS,
+  SegmentoResumo,
+} from "../../componentes/faixa-resumo/FaixaResumo";
 import FiltrosConta from "./filtros/FiltrosConta";
 import { useFiltrosUrl } from "./useFiltrosUrl";
 import { rotaMovimentacoes } from "./filtrosUrl";
@@ -48,15 +54,22 @@ import MsgBox from "../../props/msg-box/MsgBox";
 import {
   formatarDataHora,
   exibirMoeda,
+  formatarMoeda,
   normalizarNome,
   valorComSinal,
 } from "../../utils/formatacao";
 import { nomePermissao, PERMISSAO } from "../../utils/permissao";
 import {
   CONSULTA_CELULAR,
-  CONSULTA_ESTREITA,
   estiloBotaoSecundario,
+  estiloVidro,
 } from "../../estilos";
+import ArrowOutward from "@mui/icons-material/ArrowOutward";
+import SouthEast from "@mui/icons-material/SouthEast";
+import TrendingUp from "@mui/icons-material/TrendingUp";
+import TrendingDown from "@mui/icons-material/TrendingDown";
+import SouthWest from "@mui/icons-material/SouthWest";
+import NorthEast from "@mui/icons-material/NorthEast";
 import "./Movimentacoes.css";
 
 // "Nova transação": no cabeçalho e, no modo extrato, no topo do card da tabela
@@ -67,83 +80,270 @@ const estiloBotaoPrincipal = {
   boxShadow: "none",
 };
 
-const gradeCards = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-  gap: 2,
-};
-// cards do topo: em tela estreita, o saldo atual na linha toda e os outros três lado a lado
-const gradeTopo = {
-  ...gradeCards,
-  [`@media ${CONSULTA_ESTREITA}`]: {
-    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-    gap: 1,
-    "& > :first-of-type": { gridColumn: "1 / -1" },
-  },
-};
-
-type TipoValor = "receita" | "despesa" | "neutro";
-
-const corDoValor = (tipo: TipoValor, valor = 0) =>
-  tipo === "receita"
-    ? "var(--fnc-tx-receita)"
-    : tipo === "despesa" || valor < 0
+// cor do valor com sinal; oculto fica neutro, para não entregar o sinal
+const corDoSaldo = (valor: number, ocultos: boolean) =>
+  ocultos
+    ? "var(--fnc-tx-texto)"
+    : valor < 0
       ? "var(--fnc-tx-despesa)"
-      : "var(--fnc-tx-texto)";
+      : "var(--fnc-tx-receita)";
 
-// parte de cada pendência (receitas ou despesas) no total pendente
-const Progresso: React.FC<{
-  valor: number;
-  total: number;
-  cor: string;
-  rotulo: string;
-}> = ({ valor, total, cor, rotulo }) => (
-  <LinearProgress
-    variant="determinate"
-    value={total > 0 ? (valor / total) * 100 : 0}
-    aria-label={rotulo}
+// só para leitor de tela (o mesmo do visuallyHidden do MUI)
+const SO_LEITOR = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+} as const;
+
+type LadoLinha = { valor: number; leitor: string };
+
+// mesmos dados de um segmento da faixa (rótulo, valor, detalhe): linha no celular, segmento do sm para cima
+type Segmento = React.ComponentProps<typeof SegmentoResumo>;
+
+// linha de resumo: rótulo com o detalhe embaixo, valor à direita (resumo do celular e
+// "Ver detalhes" em qualquer largura); divisórias como as da FaixaResumo
+const LinhaResumo: React.FC<Segmento> = ({
+  rotulo,
+  valor,
+  corValor,
+  detalhe,
+  titulo,
+}) => (
+  <Box
     sx={{
-      height: 6,
-      borderRadius: 999,
-      bgcolor: "var(--fnc-tx-trilho)",
-      "& .MuiLinearProgress-bar": { bgcolor: cor, borderRadius: 999 },
+      display: "flex",
+      alignItems: "center",
+      gap: 1.5,
+      p: "12px 16px",
+      minWidth: 0,
+      boxShadow: DIVISORIAS,
     }}
-  />
+  >
+    <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Typography sx={{ fontSize: 12, color: "var(--fnc-tx-apoio)" }}>
+        {rotulo}
+      </Typography>
+      <Typography
+        noWrap // o que não couber vira reticências; o valor da direita nunca encolhe
+        title={titulo}
+        sx={{
+          fontSize: 11,
+          color: "var(--fnc-tx-apoio)",
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {detalhe}
+      </Typography>
+    </Box>
+    <Typography
+      sx={{
+        fontSize: 17,
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+        fontVariantNumeric: "tabular-nums",
+        color: corValor ?? "var(--fnc-tx-texto)",
+      }}
+    >
+      {valor}
+    </Typography>
+  </Box>
 );
 
-type ValorDetalhe = { rotulo: string; valor?: number; tipo: TipoValor };
+// linha com entrada ↙ e saída ↗ e o líquido à direita (período e pendentes)
+const linhaComSetas = (
+  rotulo: string,
+  entrada: LadoLinha,
+  saida: LadoLinha,
+  liquido: number,
+  ocultos: boolean,
+): Segmento => {
+  const seta = (Seta: typeof SouthWest, cor: string) => (
+    <Seta
+      aria-hidden
+      sx={{
+        fontSize: 12,
+        verticalAlign: "-1px",
+        mr: 0.25,
+        color: ocultos ? "var(--fnc-tx-apoio)" : cor,
+      }}
+    />
+  );
+  return {
+    rotulo,
+    valor: valorComSinal(liquido, ocultos),
+    corValor: corDoSaldo(liquido, ocultos),
+    titulo: ocultos
+      ? undefined
+      : `${formatarMoeda(entrada.valor)} ${entrada.leitor} · ${formatarMoeda(saida.valor)} ${saida.leitor}`,
+    detalhe: (
+      <>
+        {seta(SouthWest, "var(--fnc-tx-receita)")}
+        {exibirMoeda(entrada.valor, ocultos)}
+        <Box component="span" sx={SO_LEITOR}>
+          {` ${entrada.leitor}`}
+        </Box>{" "}
+        {seta(NorthEast, "var(--fnc-tx-despesa)")}
+        {exibirMoeda(saida.valor, ocultos)}
+        <Box component="span" sx={SO_LEITOR}>
+          {` ${saida.leitor}`}
+        </Box>
+      </>
+    ),
+  };
+};
 
-// card de "Ver detalhes": vários valores lado a lado (receita, despesa ou neutro; neutro negativo em vermelho)
-const CardDetalhe: React.FC<{
-  rotulo: string;
-  icone: string;
-  corIcone: string;
-  valores: ValorDetalhe[];
+// Resumo do topo só no celular (xs): saldo em cima, as linhas de período e pendentes e,
+// com "Ver detalhes", as do detalhe. Recebe os valores já calculados pela tela; do sm para
+// cima continua a FaixaResumo.
+const ResumoMobile: React.FC<{
+  cor: string; // da conta (GET de Contas): linha do topo
   ocultos: boolean;
-}> = ({ rotulo, icone, corIcone, valores, ocultos }) => (
-  <CardResumo rotulo={rotulo} icone={icone} corIcone={corIcone}>
-    <Stack direction="row" sx={{ flexWrap: "wrap", gap: "6px 16px" }}>
-      {valores.map(({ rotulo, valor, tipo }) => (
-        <Box key={rotulo}>
-          <Typography sx={{ fontSize: 12, color: "var(--fnc-tx-apoio)" }}>
-            {rotulo}
-          </Typography>
-          <Typography
+  saldoAtual: number;
+  projetado: number;
+  variacao: number;
+  entradaPeriodo: number;
+  saidaPeriodo: number;
+  resultadoPeriodo: number;
+  aReceber: number;
+  aPagar: number;
+  liquidoPendente: number;
+  detalhes: Segmento[]; // "Ver detalhes" ligado: as mesmas linhas da faixa de detalhes
+}> = ({
+  cor,
+  ocultos,
+  saldoAtual,
+  projetado,
+  variacao,
+  entradaPeriodo,
+  saidaPeriodo,
+  resultadoPeriodo,
+  aReceber,
+  aPagar,
+  liquidoPendente,
+  detalhes,
+}) => {
+  const negativa = variacao < 0;
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        display: { xs: "block", sm: "none" },
+        flexShrink: 0,
+        bgcolor: "var(--fnc-tx-superficie)",
+        backgroundImage: "none",
+        border: "1px solid var(--fnc-tx-borda)",
+        borderRadius: "14px",
+        overflow: "hidden",
+      }}
+    >
+      <Box
+        sx={{
+          p: 2,
+          // um pouco mais escuro que o card
+          bgcolor: "color-mix(in srgb, var(--fnc-tx-superficie) 88%, black)",
+          borderTop: `3px solid ${cor}`,
+          boxShadow: DIVISORIAS, // a linha de baixo separa o saldo da primeira linha
+        }}
+      >
+        <Typography sx={{ fontSize: 12, color: "var(--fnc-tx-apoio)" }}>
+          Saldo atual
+        </Typography>
+        <Typography
+          sx={{
+            fontSize: 28,
+            fontWeight: 600,
+            lineHeight: 1.3,
+            fontVariantNumeric: "tabular-nums",
+            color: "var(--fnc-tx-texto)",
+          }}
+        >
+          {exibirMoeda(saldoAtual, ocultos)}
+        </Typography>
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            gap: 1,
+            flexWrap: "wrap", // só se não couber: melhor descer o chip que cortar um valor
+            fontSize: 12,
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          <Box component="span" sx={{ color: "var(--fnc-tx-apoio)" }}>
+            Projetado
+          </Box>
+          <Box
+            component="span"
             sx={{
-              fontSize: 16,
-              fontWeight: 700,
-              lineHeight: 1.3,
-              fontVariantNumeric: "tabular-nums",
-              color: corDoValor(tipo, ocultos ? 0 : valor), // oculto: sem cor que entregue o sinal
+              fontWeight: 600,
+              color: ocultos
+                ? "var(--fnc-tx-texto)"
+                : "var(--fnc-tx-grafico-saldo)",
             }}
           >
-            {exibirMoeda(valor ?? 0, ocultos)}
-          </Typography>
-        </Box>
+            {exibirMoeda(projetado, ocultos)}
+          </Box>
+          <Box
+            component="span"
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 0.5,
+              p: "2px 7px",
+              borderRadius: "999px",
+              fontWeight: 600,
+              color: ocultos
+                ? "var(--fnc-tx-apoio)"
+                : negativa
+                  ? "var(--fnc-tx-despesa)"
+                  : "var(--fnc-tx-receita)",
+              bgcolor: ocultos
+                ? "color-mix(in srgb, var(--fnc-tx-apoio) 15%, transparent)"
+                : negativa
+                  ? "var(--fnc-tx-despesa-fundo)"
+                  : "var(--fnc-tx-receita-fundo)",
+            }}
+          >
+            {negativa ? (
+              <TrendingDown aria-hidden sx={{ fontSize: 14 }} />
+            ) : (
+              <TrendingUp aria-hidden sx={{ fontSize: 14 }} />
+            )}
+            {valorComSinal(variacao, ocultos)}
+            <Box component="span" sx={SO_LEITOR}>
+              {" em relação ao saldo atual"}
+            </Box>
+          </Box>
+        </Stack>
+      </Box>
+      <LinhaResumo
+        {...linhaComSetas(
+          "Resultado do período",
+          { valor: entradaPeriodo, leitor: "entrada" },
+          { valor: saidaPeriodo, leitor: "saída" },
+          resultadoPeriodo,
+          ocultos,
+        )}
+      />
+      <LinhaResumo
+        {...linhaComSetas(
+          "Pendentes",
+          { valor: aReceber, leitor: "a receber" },
+          { valor: aPagar, leitor: "a pagar" },
+          liquidoPendente,
+          ocultos,
+        )}
+      />
+      {detalhes.map((segmento) => (
+        <LinhaResumo key={segmento.rotulo} {...segmento} />
       ))}
-    </Stack>
-  </CardResumo>
-);
+    </Paper>
+  );
+};
 
 // valor em destaque no rodapé da tabela
 const ValorRodape: React.FC<{ rotulo: string; valor: string; cor: string }> = ({
@@ -285,11 +485,104 @@ const Movimentacoes: React.FC = () => {
     ),
   );
   // soma das transações listadas: receitas menos despesas
-  const saldoPeriodo = linhas.reduce(
-    (soma, mov) => soma + (mov.tipo === 0 ? mov.valor : -mov.valor),
-    0,
+  const saldoPeriodo = linhas.reduce((soma, mov) => soma + comSinal(mov), 0);
+  // diferença entre o real + projetado (sem as ignoradas) e o saldo atual
+  const variacao = realProjetado - contaAtual.saldoAtual;
+  const liquidoPendente = contaAtual.entradaPendente - contaAtual.saidaPendente;
+  // projetado: concluídas + pendentes do período (como o antigo "Geral período")
+  const entradaPeriodo = resumo?.entrada.projetado ?? 0;
+  const saidaPeriodo = resumo?.saida.projetado ?? 0;
+  const resultadoPeriodo = entradaPeriodo - saidaPeriodo;
+  // detalhes também em moeda (pedido do usuário)
+  const numero = (valor: number) => exibirMoeda(valor, ocultos);
+  const detalhePendentes = `${numero(contaAtual.entradaPendente)} a receber · ${numero(contaAtual.saidaPendente)} a pagar`;
+  const detalhePeriodo = `${numero(entradaPeriodo)} entrou · ${numero(saidaPeriodo)} saiu`;
+  const restoProjetado = resumo?.saldoProjetado ?? 0;
+  const detalheEntradas = `${numero(resumo?.entrada.pendentes ?? 0)} pendentes · ${numero(resumo?.entrada.projetado ?? 0)} projetado`;
+  const detalheSaidas = `${numero(resumo?.saida.pendentes ?? 0)} pendentes · ${numero(resumo?.saida.projetado ?? 0)} projetado`;
+  // valor projetado: azul, o do "Saldo da conta" do dashboard (pedido do usuário)
+  const valorProjetado = (valor: number) => (
+    <Box
+      component="span"
+      sx={{
+        fontWeight: 600,
+        color: ocultos ? undefined : "var(--fnc-tx-grafico-saldo)",
+      }}
+    >
+      {numero(valor)}
+    </Box>
   );
-  const totalPendente = contaAtual.entradaPendente + contaAtual.saidaPendente;
+  // pendentes na cor do lado (verde nas entradas, vermelho nas saídas; pedido do usuário)
+  const detalheRealizadas = (
+    pendentes: number,
+    projetado: number,
+    cor: string,
+  ) => (
+    <>
+      <Box component="span" sx={{ color: ocultos ? undefined : cor }}>
+        {numero(pendentes)}
+      </Box>{" "}
+      pendentes · {valorProjetado(projetado)} projetado
+    </>
+  );
+  // "X a receber · Y a pagar": só os números coloridos, verde e vermelho; ocultos ficam neutros
+  const detalheColorido = (
+    receita: number,
+    rotuloReceita: string,
+    despesa: number,
+    rotuloDespesa: string,
+  ) => (
+    <>
+      <Box
+        component="span"
+        sx={{ color: ocultos ? undefined : "var(--fnc-tx-receita)" }}
+      >
+        {numero(receita)}
+      </Box>{" "}
+      {rotuloReceita} ·{" "}
+      <Box
+        component="span"
+        sx={{ color: ocultos ? undefined : "var(--fnc-tx-despesa)" }}
+      >
+        {numero(despesa)}
+      </Box>{" "}
+      {rotuloDespesa}
+    </>
+  );
+  // "Ver detalhes": linhas na faixa (sm para cima) e no ResumoMobile (celular)
+  const segmentosDetalhes: Segmento[] = [
+    {
+      rotulo: "Resto período",
+      valor: exibirMoeda(resumo?.saldoRealizado ?? 0, ocultos),
+      corValor: corDoSaldo(resumo?.saldoRealizado ?? 0, ocultos),
+      detalhe: <>{valorProjetado(restoProjetado)} projetado</>,
+      titulo: ocultos
+        ? undefined
+        : `${formatarMoeda(restoProjetado)} projetado`,
+    },
+    {
+      rotulo: "Entradas realizadas",
+      valor: exibirMoeda(resumo?.entrada.concluidos ?? 0, ocultos),
+      corValor: ocultos ? undefined : "var(--fnc-tx-receita)",
+      detalhe: detalheRealizadas(
+        resumo?.entrada.pendentes ?? 0,
+        resumo?.entrada.projetado ?? 0,
+        "var(--fnc-tx-receita)",
+      ),
+      titulo: ocultos ? undefined : detalheEntradas,
+    },
+    {
+      rotulo: "Saídas realizadas",
+      valor: exibirMoeda(resumo?.saida.concluidos ?? 0, ocultos),
+      corValor: ocultos ? undefined : "var(--fnc-tx-despesa)",
+      detalhe: detalheRealizadas(
+        resumo?.saida.pendentes ?? 0,
+        resumo?.saida.projetado ?? 0,
+        "var(--fnc-tx-despesa)",
+      ),
+      titulo: ocultos ? undefined : detalheSaidas,
+    },
+  ];
   const ehMestre = usuario?.permissao === PERMISSAO.Mestre;
   const podeEditar = usuario?.permissao !== PERMISSAO.Visualizador;
   const textoMaximizar = modoSimples ? "Restaurar" : "Maximizar (extrato)";
@@ -470,158 +763,100 @@ const Movimentacoes: React.FC = () => {
             </Stack>
           </Stack>
 
-          <Box sx={gradeTopo} className="surgir-filhos">
-            <CardResumo
-              destaque
-              rotulo="Saldo atual"
-              valor={exibirMoeda(contaAtual.saldoAtual, ocultos)}
-              icone="account_balance"
-              corIcone="var(--fnc-tx-sobre-destaque)"
-            >
-              <Typography
-                sx={{
-                  fontSize: 13,
-                  color: "var(--fnc-tx-legenda-destaque)",
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                Real e projetado da conta:{" "}
-                {exibirMoeda(realProjetado, ocultos)}
-              </Typography>
-            </CardResumo>
-
-            <CardResumo
-              compacto
-              rotulo="Saldo projetado"
-              valor={exibirMoeda(contaAtual.saldoProjetado, ocultos)}
-              icone="query_stats"
-              corIcone="var(--fnc-tx-destaque)"
-              corValor={
-                contaAtual.saldoProjetado < 0 && !ocultos
-                  ? "var(--fnc-tx-despesa)"
-                  : undefined
-              }
-            />
-
-            <CardResumo
-              compacto
-              rotulo="Receitas pendentes"
-              valor={exibirMoeda(contaAtual.entradaPendente, ocultos)}
-              icone="trending_up"
-              corIcone="var(--fnc-tx-receita)"
-              corValor="var(--fnc-tx-receita)"
-            >
-              <Progresso
-                valor={contaAtual.entradaPendente}
-                total={totalPendente}
-                cor="var(--fnc-tx-receita-barra)"
-                rotulo="Receitas no total pendente"
+          {/* faixa única no lugar dos cards: menos altura, mais espaço para a tabela (pedido do usuário) */}
+          {/* a cor exata da conta (GET de Contas): escurecer (corParaTextoBranco) só serve para
+              texto branco em cima, e deixava laranja/rosa avermelhados */}
+          <ResumoMobile
+            cor={contaAtual.cor}
+            ocultos={ocultos}
+            saldoAtual={contaAtual.saldoAtual}
+            projetado={realProjetado}
+            variacao={variacao}
+            entradaPeriodo={entradaPeriodo}
+            saidaPeriodo={saidaPeriodo}
+            resultadoPeriodo={resultadoPeriodo}
+            aReceber={contaAtual.entradaPendente}
+            aPagar={contaAtual.saidaPendente}
+            liquidoPendente={liquidoPendente}
+            detalhes={mostraDetalhes ? segmentosDetalhes : []}
+          />
+          {/* do sm para cima, a faixa de sempre; no celular, o ResumoMobile (pedido do usuário) */}
+          <Box sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0 }}>
+            <FaixaResumo colunas={3} corLateral={contaAtual.cor}>
+              {/* o projetado numa linha abaixo do saldo: mesma altura dos outros (pedido do usuário) */}
+              <SegmentoResumo
+                rotulo="Saldo atual"
+                valor={exibirMoeda(contaAtual.saldoAtual, ocultos)}
+                titulo={
+                  ocultos
+                    ? undefined
+                    : `Projetado ${formatarMoeda(realProjetado)}, ${valorComSinal(variacao)} em relação ao saldo atual`
+                }
+                detalhe={
+                  <>
+                    Projetado {valorProjetado(realProjetado)}
+                    {!ocultos && (
+                      <>
+                        {" · "}
+                        <Box
+                          component="span"
+                          sx={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            verticalAlign: "bottom",
+                            gap: 0.25,
+                            fontWeight: 600,
+                            color: corDoSaldo(variacao, false),
+                          }}
+                        >
+                          {variacao < 0 ? (
+                            <SouthEast sx={{ fontSize: 15 }} />
+                          ) : (
+                            <ArrowOutward sx={{ fontSize: 15 }} />
+                          )}
+                          {valorComSinal(variacao)}
+                        </Box>
+                      </>
+                    )}
+                  </>
+                }
               />
-            </CardResumo>
-
-            <CardResumo
-              compacto
-              rotulo="Despesas pendentes"
-              valor={exibirMoeda(contaAtual.saidaPendente, ocultos)}
-              icone="trending_down"
-              corIcone="var(--fnc-tx-despesa)"
-              corValor="var(--fnc-tx-despesa)"
-            >
-              <Progresso
-                valor={contaAtual.saidaPendente}
-                total={totalPendente}
-                cor="var(--fnc-tx-despesa-barra)"
-                rotulo="Despesas no total pendente"
+              <SegmentoResumo
+                rotulo="Resultado do período"
+                valor={valorComSinal(resultadoPeriodo, ocultos)}
+                corValor={corDoSaldo(resultadoPeriodo, ocultos)}
+                detalhe={detalheColorido(
+                  entradaPeriodo,
+                  "entrou",
+                  saidaPeriodo,
+                  "saiu",
+                )}
+                titulo={ocultos ? undefined : detalhePeriodo}
               />
-            </CardResumo>
+              <SegmentoResumo
+                rotulo="Pendentes"
+                valor={valorComSinal(liquidoPendente, ocultos)}
+                corValor={corDoSaldo(liquidoPendente, ocultos)}
+                detalhe={detalheColorido(
+                  contaAtual.entradaPendente,
+                  "a receber",
+                  contaAtual.saidaPendente,
+                  "a pagar",
+                )}
+                titulo={ocultos ? undefined : detalhePendentes}
+              />
+              {mostraDetalhes && (
+                // no mesmo card, uma linha abaixo da outra na largura toda, como no
+                // ResumoMobile (pedido do usuário)
+                <Box sx={{ gridColumn: "1 / -1" }}>
+                  {segmentosDetalhes.map((segmento) => (
+                    <LinhaResumo key={segmento.rotulo} {...segmento} />
+                  ))}
+                </Box>
+              )}
+            </FaixaResumo>
           </Box>
 
-          {mostraDetalhes && (
-            <Box sx={gradeCards} className="surgir-filhos">
-              <CardDetalhe
-                ocultos={ocultos}
-                rotulo="Geral período"
-                icone="swap_vert"
-                corIcone="var(--fnc-tx-destaque)"
-                valores={[
-                  {
-                    rotulo: "Entrada",
-                    valor: resumo?.entrada.projetado,
-                    tipo: "receita",
-                  },
-                  {
-                    rotulo: "Saída",
-                    valor: resumo?.saida.projetado,
-                    tipo: "despesa",
-                  },
-                ]}
-              />
-              <CardDetalhe
-                ocultos={ocultos}
-                rotulo="Resto período"
-                icone="account_balance_wallet"
-                corIcone="var(--fnc-tx-destaque)"
-                valores={[
-                  {
-                    rotulo: "Saldo",
-                    valor: resumo?.saldoRealizado,
-                    tipo: "receita",
-                  },
-                  {
-                    rotulo: "Projetado",
-                    valor: resumo?.saldoProjetado,
-                    tipo: "neutro",
-                  },
-                ]}
-              />
-              <CardDetalhe
-                ocultos={ocultos}
-                rotulo="Entradas período"
-                icone="trending_up"
-                corIcone="var(--fnc-tx-receita)"
-                valores={[
-                  {
-                    rotulo: "Realizadas",
-                    valor: resumo?.entrada.concluidos,
-                    tipo: "receita",
-                  },
-                  {
-                    rotulo: "Projetado",
-                    valor: resumo?.entrada.projetado,
-                    tipo: "neutro",
-                  },
-                  {
-                    rotulo: "Pendentes",
-                    valor: resumo?.entrada.pendentes,
-                    tipo: "despesa",
-                  },
-                ]}
-              />
-              <CardDetalhe
-                ocultos={ocultos}
-                rotulo="Saídas período"
-                icone="trending_down"
-                corIcone="var(--fnc-tx-despesa)"
-                valores={[
-                  {
-                    rotulo: "Realizadas",
-                    valor: resumo?.saida.concluidos,
-                    tipo: "despesa",
-                  },
-                  {
-                    rotulo: "Projetado",
-                    valor: resumo?.saida.projetado,
-                    tipo: "neutro",
-                  },
-                  {
-                    rotulo: "Pendentes",
-                    valor: resumo?.saida.pendentes,
-                    tipo: "despesa",
-                  },
-                ]}
-              />
-            </Box>
-          )}
         </>
       )}
 
@@ -699,9 +934,7 @@ const Movimentacoes: React.FC = () => {
           Vidro fosco: superfície translúcida que desfoca o fundo atrás dela. */}
       <Box
         sx={{
-          bgcolor:
-            "color-mix(in srgb, var(--fnc-tx-superficie) 55%, transparent)",
-          backdropFilter: "blur(16px) saturate(140%)",
+          ...estiloVidro,
           border: "1px solid var(--fnc-tx-borda)",
           borderRadius: "16px",
           overflow: "hidden",
@@ -818,13 +1051,7 @@ const Movimentacoes: React.FC = () => {
           <ValorRodape
             rotulo="Saldo do período"
             valor={valorComSinal(saldoPeriodo, ocultos)}
-            cor={
-              ocultos
-                ? "var(--fnc-tx-texto)"
-                : saldoPeriodo < 0
-                  ? "var(--fnc-tx-despesa)"
-                  : "var(--fnc-tx-receita)"
-            }
+            cor={corDoSaldo(saldoPeriodo, ocultos)}
           />
           {modoSimples && (
             <ValorRodape

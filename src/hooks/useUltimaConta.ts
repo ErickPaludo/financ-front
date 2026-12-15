@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
+import { lerSalvo, salvar } from "../utils/armazenamento";
 
 const chave = (idUsuario: string) => `ultimaConta:${idUsuario}`;
 
 const ler = (idUsuario?: string) => {
   if (!idUsuario) return null;
-  try {
-    const id = Number(localStorage.getItem(chave(idUsuario)));
-    return Number.isInteger(id) && id > 0 ? id : null;
-  } catch {
-    return null; // localStorage bloqueado (aba anônima): começa sem última conta
-  }
+  const id = Number(lerSalvo(chave(idUsuario)));
+  return Number.isInteger(id) && id > 0 ? id : null;
 };
 
 // Id da última conta bancária aberta pelo usuário, salvo no localStorage (sobrevive ao recarregar).
@@ -25,11 +22,7 @@ export function useUltimaConta(
 
   useEffect(() => {
     if (!idUsuario || ultima === null) return;
-    try {
-      localStorage.setItem(chave(idUsuario), String(ultima));
-    } catch {
-      // sem persistência: vale só até recarregar a página
-    }
+    salvar(chave(idUsuario), String(ultima));
   }, [idUsuario, ultima]);
 
   return ultima;

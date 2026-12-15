@@ -211,7 +211,7 @@ const Landing: React.FC = () => {
 
           <Container component="footer" maxWidth="lg">
             <Stack direction="row" sx={{ justifyContent: "space-between", py: 3, color: "text.secondary" }}>
-              <Typography variant="caption">FinancHub by PLDProjects</Typography>
+              <Typography variant="caption">Financ Hub by PLDProjects</Typography>
               <Typography variant="caption">v{__APP_VERSION__}</Typography>
             </Stack>
           </Container>

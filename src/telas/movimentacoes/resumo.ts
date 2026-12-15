@@ -1,8 +1,9 @@
 // com extensão nos testes: scripts/testa-resumo.ts roda este arquivo direto no Node
-import type {
-  Movimentacao,
-  Resumo,
-} from "../../models/movimentacoes/GetMovimentacoes";
+import {
+  comSinal,
+  type Movimentacao,
+  type Resumo,
+} from "../../models/movimentacoes/GetMovimentacoes.ts";
 
 // Resumo do período (vem pronto da API) sem as movimentações escondidas só na tela (busca e
 // categorias ignoradas): desconta a parte de cada uma, sem recalcular o resto.
@@ -35,8 +36,4 @@ export const resumoSem = (
 export const realProjetadoSem = (
   saldoRealProjetado: number,
   escondidas: Pick<Movimentacao, "tipo" | "valor">[],
-) =>
-  escondidas.reduce(
-    (soma, { tipo, valor }) => soma - (tipo === 0 ? valor : -valor),
-    saldoRealProjetado,
-  );
+) => escondidas.reduce((soma, mov) => soma - comSinal(mov), saldoRealProjetado);

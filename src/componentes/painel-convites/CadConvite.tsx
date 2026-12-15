@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, Stack } from "@mui/material";
+import { Alert, Stack } from "@mui/material";
 
 import Conecta from "../../services/api/apiConnect";
 import type { ContaBancaria } from "../../models/contas-usuarios/GetContasBancarias";
@@ -9,6 +9,7 @@ import CampoExpiracao from "../../props/campo-expiracao/CampoExpiracao";
 import InputSelect from "../../props/input-select/InputSelect";
 import SeletorConta from "../../props/seletor-conta/SeletorConta";
 import { OPCOES_PERMISSAO, PERMISSAO } from "../../utils/permissao";
+import BotaoEnviar from "../../props/botao-enviar/BotaoEnviar";
 
 type ConviteCadastroRequest = {
   idConta: number;
@@ -84,14 +85,11 @@ const CadConvite: React.FC<PropCadConvite> = ({
 
       {envio.erro && <Alert severity="error">{envio.erro}</Alert>}
 
-      <Button
-        type="submit"
-        variant="contained"
-        fullWidth
-        disabled={envio.enviando}
-      >
-        {envio.enviando ? "Cadastrando..." : "Cadastrar"}
-      </Button>
+      <BotaoEnviar
+        enviando={envio.enviando}
+        rotulo="Cadastrar"
+        rotuloEnviando="Cadastrando..."
+      />
     </Stack>
   );
 };

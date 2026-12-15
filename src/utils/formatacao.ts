@@ -17,7 +17,8 @@ const moedaCompacta = new Intl.NumberFormat("pt-BR", {
 });
 
 // eixos dos gráficos: "R$ 1,2 mil"
-export const formatarMoedaCompacta = (valor: number) => moedaCompacta.format(valor);
+export const formatarMoedaCompacta = (valor: number) =>
+  moedaCompacta.format(valor);
 
 // sem valor (dados ainda não carregados) mostra R$ 0,00
 export const formatarMoeda = (valor = 0) => moedaBRL.format(emCentavos(valor));
@@ -28,7 +29,9 @@ export const exibirMoeda = (valor: number, oculto: boolean) =>
 
 // Sinal além da cor (acessibilidade): "+R$ 105,00" / "−R$ 145,00" (sinal de menos tipográfico).
 export const valorComSinal = (valor: number, oculto = false) =>
-  oculto ? "R$ ••••" : `${emCentavos(valor) < 0 ? "−" : "+"}${formatarMoeda(Math.abs(valor))}`;
+  oculto
+    ? "R$ ••••"
+    : `${emCentavos(valor) < 0 ? "−" : "+"}${formatarMoeda(Math.abs(valor))}`;
 
 // Data e hora local no formato do <input type="datetime-local">, usado pelos campos de data (dayjs.format).
 export const FORMATO_DATA_HORA = "YYYY-MM-DDTHH:mm";

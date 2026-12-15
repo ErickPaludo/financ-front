@@ -8,6 +8,7 @@ import {
   TIPOS,
   type FiltrosMovimentacao,
 } from "../movimentacoes/filtrosUrl.ts";
+import { lerLista } from "../../componentes/painel-juros/cenarios.ts";
 
 // Filtros do Dashboard salvos com um nome (pedido do usuário), por conta: as categorias são da conta.
 // Período de atalho ("Este mês") fica pelo nome do atalho, para acompanhar a data de hoje;
@@ -56,16 +57,8 @@ const ehCenario = (c: unknown): c is CenarioDashboard => {
 };
 
 // JSON do localStorage (pode vir editado ou corrompido): só os cenários válidos.
-export const lerCenariosDashboard = (
-  bruto: string | null,
-): CenarioDashboard[] => {
-  try {
-    const lista: unknown = JSON.parse(bruto ?? "[]");
-    return Array.isArray(lista) ? lista.filter(ehCenario) : [];
-  } catch {
-    return [];
-  }
-};
+export const lerCenariosDashboard = (bruto: string | null) =>
+  lerLista(bruto, ehCenario);
 
 export const cenarioDosFiltros = (
   nome: string,

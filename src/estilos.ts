@@ -10,6 +10,13 @@ export const estiloBotaoSecundario = {
   "&:hover": { bgcolor: "var(--fnc-tx-chip-fundo)" },
 };
 
+// Vidro fosco: superfície translúcida que desfoca o fundo atrás dela (card da tabela da conta e
+// gráficos do Dashboard, também maximizados)
+export const estiloVidro = {
+  bgcolor: "color-mix(in srgb, var(--fnc-tx-superficie) 55%, transparent)",
+  backdropFilter: "blur(16px) saturate(140%)",
+};
+
 // Largura em que a barra lateral vira barra superior (também em LayoutPrincipal.css).
 export const CONSULTA_CELULAR = "(max-width:768px)";
 // celular em pé (ex.: 400×800): cards menores para caberem lado a lado

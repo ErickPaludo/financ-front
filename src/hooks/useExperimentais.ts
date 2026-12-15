@@ -1,15 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { lerSalvo, salvar } from "../utils/armazenamento";
 
 const CHAVE = "funcoesExperimentais";
 const EVENTO = "funcoesExperimentais"; // avisa as outras partes da mesma aba (o "storage" só vem de outras abas)
 
-const ler = () => {
-  try {
-    return localStorage.getItem(CHAVE) === "true";
-  } catch {
-    return false; // localStorage bloqueado: desligadas
-  }
-};
+const ler = () => lerSalvo(CHAVE) === "true";
 
 const assinar = (avisar: () => void) => {
   window.addEventListener(EVENTO, avisar);
@@ -25,11 +20,7 @@ const assinar = (avisar: () => void) => {
 export function useExperimentais() {
   const ativas = useSyncExternalStore(assinar, ler);
   const alternarExperimentais = () => {
-    try {
-      localStorage.setItem(CHAVE, String(!ativas));
-    } catch {
-      // sem localStorage não dá para ligar
-    }
+    salvar(CHAVE, String(!ativas)); // sem localStorage não dá para ligar
     window.dispatchEvent(new Event(EVENTO));
   };
   return { ativas, alternarExperimentais };

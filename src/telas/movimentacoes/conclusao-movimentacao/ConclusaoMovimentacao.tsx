@@ -12,10 +12,11 @@ import {
   Typography,
 } from "@mui/material";
 
-import Conecta from "../../../services/api/apiConnect";
 import {
   cadastrarMovimentacao,
-  materializarMovimentacao,
+  concluirMovimentacao,
+  extornarMovimentacao,
+  removerMovimentacao,
 } from "../../../services/movimentacoes/movimentacaoService";
 import type { Movimentacao } from "../../../models/movimentacoes/GetMovimentacoes";
 import { useEnvioFormulario } from "../../../hooks/useEnvioFormulario";
@@ -32,14 +33,18 @@ import {
   paraIsoUtc,
 } from "../../../utils/formatacao";
 
+export type AcaoMovimentacao = "concluir" | "alterar" | "copiar" | "excluir";
+
 interface PropConclusaoMovimentacao {
+  acao: AcaoMovimentacao; // escolhida no menu de 3 pontos da linha
   onClose: () => void;
   buscaMovimentacoes: () => void;
   movimentacaoSelecionada: Movimentacao;
 }
 
-// Popup da linha da tabela: concluir/extornar, deletar, alterar (abre o CadMov na gaveta) ou copiar.
+// Ação do menu da linha: deletar num popup; concluir/extornar, copiar e alterar (CadMov) na gaveta.
 const ConclusaoMovimentacao: React.FC<PropConclusaoMovimentacao> = ({
+  acao,
   onClose,
   buscaMovimentacoes,
   movimentacaoSelecionada,
@@ -48,8 +53,8 @@ const ConclusaoMovimentacao: React.FC<PropConclusaoMovimentacao> = ({
   const [dataConclusao, setDataConclusao] = useState(() => dataHoraLocal());
   // depois de materializar, a movimentação virtual vira a real (id novo)
   const [movAtual, setMovAtual] = useState(movimentacaoSelecionada);
-  const [alterando, setAlterando] = useState(false);
-  const [copiando, setCopiando] = useState(false);
+  const alterando = acao === "alterar";
+  const copiando = acao === "copiar";
   const [dataCopia, setDataCopia] = useState(() =>
     dataHoraLocal(movimentacaoSelecionada.dthrMovimentacao),
   );
@@ -63,41 +68,28 @@ const ConclusaoMovimentacao: React.FC<PropConclusaoMovimentacao> = ({
     );
   };
 
-  // Concluir e deletar materializam a movimentação virtual antes; alterar não (o CadMov cuida disso).
+  // a virtual é materializada no serviço; guardada a real, tentar de novo não materializa outra vez.
   // Devolve o erro, ou nada quando deu certo.
-  const executar = async (
-    rota: (idMov: number) => string,
-    metodo: "POST" | "DELETE",
-    corpo?: object,
-  ) => {
-    let idMov = movAtual.id;
-    if (idMov === 0) {
-      const resposta = await materializarMovimentacao(movimentacaoSelecionada);
-      if (!resposta.sucesso || !resposta.dados)
-        return resposta.erro ?? "Erro ao materializar movimentação.";
-      setMovAtual(resposta.dados.valor);
-      idMov = resposta.dados.valor.id;
-    }
-
-    const resposta = await Conecta<string>(rota(idMov), metodo, corpo);
-    if (!resposta.sucesso)
-      return resposta.erro ?? "Não foi possível alterar a movimentação.";
+  const executar = async (erro: Promise<string | undefined>) => {
+    const motivo = await erro;
+    if (motivo) return motivo;
     buscaMovimentacoes();
     onClose();
   };
 
   const conclusao = useEnvioFormulario(() =>
     executar(
-      (id) =>
-        `/Contas/Movimentacoes/${id}/${movAtual.concluido ? "Extornar" : "Concluir"}`,
-      "POST",
       movAtual.concluido
-        ? undefined
-        : { dthrConclusao: paraIsoUtc(dataConclusao) },
+        ? extornarMovimentacao(movAtual, setMovAtual)
+        : concluirMovimentacao(
+            movAtual,
+            paraIsoUtc(dataConclusao),
+            setMovAtual,
+          ),
     ),
   );
   const exclusao = useEnvioFormulario(() =>
-    executar((id) => `/Contas/Movimentacoes/${id}/Remover`, "DELETE"),
+    executar(removerMovimentacao(movAtual, setMovAtual)),
   );
   // como no cadastro: uma cópia por mês, em sequência; se uma falhar, enviar de novo continua dela
   const repeticao = useRepeticao(dataCopia);
@@ -131,13 +123,12 @@ const ConclusaoMovimentacao: React.FC<PropConclusaoMovimentacao> = ({
     onClose();
   });
   const ocupado = conclusao.enviando || exclusao.enviando || copia.enviando;
-  const erro = conclusao.erro ?? exclusao.erro ?? copia.erro;
 
   return (
     <>
       <Dialog
-        // "Alterar" troca o popup pela gaveta (o componente segue montado por causa dela)
-        open={!alterando}
+        // as outras ações abrem na gaveta
+        open={acao === "excluir"}
         onClose={ocupado ? undefined : onClose}
         fullWidth
         maxWidth="xs"
@@ -160,36 +151,11 @@ const ConclusaoMovimentacao: React.FC<PropConclusaoMovimentacao> = ({
 
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {erro && <Alert severity="error">{erro}</Alert>}
-            {copiando ? (
-              <>
-                <CampoDataHora
-                  rotulo="Data da cópia"
-                  valor={dataCopia}
-                  setValor={setDataCopia}
-                />
-                <CampoRepetir
-                  repeticao={repeticao}
-                  texto={(vezes) => `${vezes} cópias, uma por mês`}
-                />
-              </>
-            ) : (
-              !movAtual.concluido && (
-                <>
-                  <InputCheckBox
-                    rotulo="Usar data da movimentação"
-                    marcado={usarDataMovimentacao}
-                    setMarcado={alternarUsarDataMovimentacao}
-                  />
-                  <CampoDataHora
-                    rotulo="Data conclusão"
-                    valor={dataConclusao}
-                    setValor={setDataConclusao}
-                  />
-                </>
-              )
-            )}
-            {!copiando && movimentacaoSelecionada.id === 0 && (
+            {exclusao.erro && <Alert severity="error">{exclusao.erro}</Alert>}
+            <Typography>
+              Excluir esta movimentação? Isso não pode ser desfeito.
+            </Typography>
+            {movimentacaoSelecionada.id === 0 && (
               <Alert severity="info">
                 Esta movimentação foi criada a partir de um agendamento.
                 Alterações futuras no agendamento não afetarão esta
@@ -200,68 +166,108 @@ const ConclusaoMovimentacao: React.FC<PropConclusaoMovimentacao> = ({
         </DialogContent>
 
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          {copiando ? (
-            <>
-              <Button
-                onClick={() => setCopiando(false)}
-                disabled={ocupado}
-                sx={{ mr: "auto" }}
-              >
-                Voltar
-              </Button>
-              <Button
-                variant="contained"
-                onClick={copia.enviar}
-                disabled={ocupado}
-              >
-                Criar cópia
-              </Button>
-            </>
-          ) : (
-            <>
-              {/* com fundo: só o contorno ficava apagado sobre o diálogo */}
-              <Button
-                variant="contained"
-                color="error"
-                disableElevation
-                onClick={exclusao.enviar}
-                disabled={ocupado}
-                sx={{ mr: "auto" }}
-              >
-                Deletar
-              </Button>
-              <Button
-                variant="contained"
-                color="warning" // laranja do tema
-                disableElevation
-                onClick={() => setAlterando(true)}
-                disabled={ocupado}
-              >
-                Alterar
-              </Button>
-              <Button
-                variant="contained"
-                color="secondary"
-                disableElevation
-                onClick={() => setCopiando(true)}
-                disabled={ocupado}
-              >
-                Copiar
-              </Button>
-              <Button
-                variant="contained"
-                onClick={conclusao.enviar}
-                disabled={ocupado}
-              >
-                {movAtual.concluido ? "Extornar" : "Concluir"}
-              </Button>
-            </>
-          )}
+          <Button onClick={onClose} disabled={ocupado} sx={{ mr: "auto" }}>
+            Cancelar
+          </Button>
+          {/* com fundo: só o contorno ficava apagado sobre o diálogo */}
+          <Button
+            variant="contained"
+            color="error"
+            disableElevation
+            onClick={exclusao.enviar}
+            disabled={ocupado}
+          >
+            Deletar
+          </Button>
         </DialogActions>
       </Dialog>
 
-      {/* o formulário de edição continua na gaveta, como os demais;
-          fechar a gaveta sem salvar encerra tudo (não volta ao popup) */}
+      {/* concluir/extornar na gaveta, como a edição (pedido do usuário) */}
+      <Modal
+        aberto={acao === "concluir"}
+        titulo={
+          movAtual.concluido ? "Extornar transação" : "Concluir transação"
+        }
+        onClose={ocupado ? () => {} : onClose}
+      >
+        <Stack spacing={2}>
+          <div>
+            <Typography sx={{ fontWeight: 600 }}>
+              {movimentacaoSelecionada.titulo}
+            </Typography>
+            <Typography sx={{ fontSize: 22, fontWeight: 700 }}>
+              {formatarMoeda(movimentacaoSelecionada.valor)}
+            </Typography>
+          </div>
+          {!movAtual.concluido && (
+            <>
+              <InputCheckBox
+                rotulo="Usar data da movimentação"
+                marcado={usarDataMovimentacao}
+                setMarcado={alternarUsarDataMovimentacao}
+              />
+              <CampoDataHora
+                rotulo="Data conclusão"
+                valor={dataConclusao}
+                setValor={setDataConclusao}
+              />
+            </>
+          )}
+          {movimentacaoSelecionada.id === 0 && (
+            <Alert severity="info">
+              Esta movimentação foi criada a partir de um agendamento.
+              Alterações futuras no agendamento não afetarão esta movimentação.
+            </Alert>
+          )}
+          {conclusao.erro && <Alert severity="error">{conclusao.erro}</Alert>}
+          <Button
+            variant="contained"
+            fullWidth
+            onClick={conclusao.enviar}
+            disabled={ocupado}
+          >
+            {movAtual.concluido ? "Extornar" : "Concluir"}
+          </Button>
+        </Stack>
+      </Modal>
+
+      {/* cópia também na gaveta (pedido do usuário) */}
+      <Modal
+        aberto={copiando}
+        titulo="Copiar transação"
+        onClose={ocupado ? () => {} : onClose}
+      >
+        <Stack spacing={2}>
+          <div>
+            <Typography sx={{ fontWeight: 600 }}>
+              {movimentacaoSelecionada.titulo}
+            </Typography>
+            <Typography sx={{ fontSize: 22, fontWeight: 700 }}>
+              {formatarMoeda(movimentacaoSelecionada.valor)}
+            </Typography>
+          </div>
+          <CampoDataHora
+            rotulo="Data da cópia"
+            valor={dataCopia}
+            setValor={setDataCopia}
+          />
+          <CampoRepetir
+            repeticao={repeticao}
+            texto={(vezes) => `${vezes} cópias, uma por mês`}
+          />
+          {copia.erro && <Alert severity="error">{copia.erro}</Alert>}
+          <Button
+            variant="contained"
+            fullWidth
+            onClick={copia.enviar}
+            disabled={ocupado}
+          >
+            Criar cópia
+          </Button>
+        </Stack>
+      </Modal>
+
+      {/* o formulário de edição continua na gaveta, como os demais */}
       <Modal
         aberto={alterando}
         titulo="Editar transação"

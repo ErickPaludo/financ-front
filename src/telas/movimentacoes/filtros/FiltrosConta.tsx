@@ -1,35 +1,16 @@
 import { useState, type ReactNode } from "react";
-import {
-  Box,
-  Button,
-  Chip,
-  Divider,
-  Icon,
-  IconButton,
-  InputAdornment,
-  Stack,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Chip, Divider, Icon, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 
 import type { Categoria } from "../../../models/categorias/Categoria";
 import Modal from "../../../componentes/modal/Modal";
-import CampoTexto from "../../../props/campo-texto/CampoTexto";
 import CheckBoxList from "../../../props/check-box-list/CheckBoxList";
 import InputSelect from "../../../props/input-select/InputSelect";
 import { estiloBotaoSecundario } from "../../../estilos";
 import { formatarData, periodoDoMes } from "../../../utils/formatacao";
 import FiltroPeriodo from "../filtro-periodo/FiltroPeriodo";
-import {
-  atalhosPeriodo,
-  mesmoPeriodo,
-  moverPeriodo,
-} from "../filtro-periodo/periodo";
-import {
-  OPCOES_STATUS,
-  OPCOES_TIPO,
-  type FiltrosMovimentacao,
-} from "../filtrosUrl";
+import { atalhosPeriodo, mesmoPeriodo, moverPeriodo } from "../filtro-periodo/periodo";
+import { OPCOES_STATUS, OPCOES_TIPO, type FiltrosMovimentacao } from "../filtrosUrl";
+import CampoBusca from "../../../props/campo-texto/CampoBusca";
 
 const SEM_CATEGORIA: Categoria = {
   idCategoria: 0,
@@ -380,22 +361,12 @@ const PainelFiltros: React.FC<PropPainelFiltros> = ({
       />
 
       {setBusca && (
-        <CampoTexto
+        <CampoBusca
           label="Buscar"
           placeholder="Título ou observação"
           valor={busca}
           setValor={setBusca}
-          fullWidth
           size="small"
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Icon fontSize="small">search</Icon>
-                </InputAdornment>
-              ),
-            },
-          }}
         />
       )}
 
@@ -408,34 +379,13 @@ const PainelFiltros: React.FC<PropPainelFiltros> = ({
           alterarFiltros({ categorias: selecionadas })
         }
         ignorarPrimeiroItem
-        gatilho={({ abrir, aberto: listaAberta }) => (
-          <CampoTexto
-            label="Categorias"
-            valor={
-              qtdCategorias === 0
-                ? "Todas"
-                : `${qtdCategorias} ${qtdCategorias === 1 ? "selecionada" : "selecionadas"}`
-            }
-            setValor={() => {}} // só leitura: o valor vem da seleção
-            fullWidth
-            onClick={abrir}
-            slotProps={{
-              input: {
-                readOnly: true,
-                sx: { cursor: "pointer", "& input": { cursor: "pointer" } },
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <Icon>{listaAberta ? "expand_less" : "expand_more"}</Icon>
-                  </InputAdornment>
-                ),
-              },
-              htmlInput: {
-                "aria-haspopup": "listbox",
-                "aria-expanded": listaAberta,
-              },
-            }}
-          />
-        )}
+        rotulo="Categorias"
+        texto={
+          qtdCategorias === 0
+            ? "Todas"
+            : `${qtdCategorias} ${qtdCategorias === 1 ? "selecionada" : "selecionadas"}`
+        }
+        limpavel={false}
       />
 
       {setIgnoradas && (

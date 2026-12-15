@@ -1,3 +1,5 @@
+import { lerJson, salvar } from "../../utils/armazenamento.ts";
+
 export type Ordenacao = { chave: string; direcao: "asc" | "desc" } | null;
 
 export type PreferenciasTabela = {
@@ -77,24 +79,9 @@ export const lerPreferencias = (
   chaves: string[],
   padrao?: Partial<PreferenciasTabela>,
 ) => {
-  try {
-    const bruto = localStorage.getItem(chaveStorage(id));
-    return normalizarPreferencias(
-      bruto ? JSON.parse(bruto) : null,
-      chaves,
-      padrao,
-    );
-  } catch {
-    return normalizarPreferencias(null, chaves, padrao);
-  }
+  return normalizarPreferencias(lerJson(chaveStorage(id)), chaves, padrao);
 };
 
 // devolve false quando o navegador bloqueia o localStorage (ex.: aba anônima)
-export const salvarPreferencias = (id: string, p: PreferenciasTabela) => {
-  try {
-    localStorage.setItem(chaveStorage(id), JSON.stringify(p));
-    return true;
-  } catch {
-    return false;
-  }
-};
+export const salvarPreferencias = (id: string, p: PreferenciasTabela) =>
+  salvar(chaveStorage(id), JSON.stringify(p));

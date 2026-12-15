@@ -46,7 +46,7 @@ const BarraSuperior: React.FC<{ escuro: boolean; alternarModo: () => void }> = (
           >
             <Box component="img" src={escuro ? logoClara : logoAzul} alt="" sx={{ height: 32 }} />
             <Typography variant="h6" sx={{ fontWeight: 700 }}>
-              FinancHub
+              Financ Hub
             </Typography>
           </Stack>
 

@@ -24,13 +24,18 @@ type PropNovaCategoriaForm = {
   // devolve a mensagem de erro da API, ou nada quando deu certo
   onCriar: (dados: { nome: string; cor: string }) => Promise<string | void>;
   onCancelar: () => void;
+  // dentro de outro formulário (ex.: o da transação): sem <form>, que não pode ficar dentro de
+  // outro (o Enter e o botão enviariam o formulário de fora)
+  aninhado?: boolean;
 };
 
-// Card "Nova categoria" no topo da gaveta de categorias: prévia, nome (sem repetir) e cor.
+// Card "Nova categoria" (gaveta de categorias e formulário da transação): prévia, nome
+// (sem repetir) e cor.
 const NovaCategoriaForm: React.FC<PropNovaCategoriaForm> = ({
   categorias,
   onCriar,
   onCancelar,
+  aninhado = false,
 }) => {
   const [nome, setNome] = useState("");
   // começa na primeira cor que nenhuma categoria usa ainda
@@ -55,13 +60,19 @@ const NovaCategoriaForm: React.FC<PropNovaCategoriaForm> = ({
 
   return (
     <Paper
-      component="form"
+      component={aninhado ? "div" : "form"}
       variant="outlined"
-      noValidate
+      noValidate={aninhado ? undefined : true}
       onSubmit={(e: React.FormEvent) =>
         podeCriar ? envio.enviar(e) : e.preventDefault()
       }
       onKeyDown={(e: React.KeyboardEvent) => {
+        // aninhado: o Enter cria a categoria, sem enviar o formulário de fora
+        if (aninhado && e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          if (podeCriar) envio.enviar(e);
+        }
         if (e.key === "Escape" && !envio.enviando) {
           e.stopPropagation(); // fecha só o card, não a gaveta
           onCancelar();
@@ -121,7 +132,8 @@ const NovaCategoriaForm: React.FC<PropNovaCategoriaForm> = ({
           Cancelar
         </Button>
         <Button
-          type="submit"
+          type={aninhado ? "button" : "submit"}
+          onClick={aninhado ? envio.enviar : undefined}
           variant="contained"
           disabled={!podeCriar}
           startIcon={

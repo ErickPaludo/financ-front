@@ -8,6 +8,36 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "1.0.0-beta",
+    data: "15/12/2026",
+    grupos: [
+      {
+        titulo: "Novidades",
+        icone: "auto_awesome",
+        itens: [
+          "Primeira versão beta. O app agora se chama Financ Hub, e quem acessa o site sem estar logado vê uma página de apresentação, com os botões Entrar e Criar conta.",
+          "As telas de entrar e criar conta ganharam um visual novo.",
+          "Tela da conta: o resumo do topo virou um card só, mais baixo: Saldo atual (com o Projetado embaixo), Resultado do período (o que entrou e o que saiu) e Pendentes (a receber e a pagar). No celular, ele tem um formato próprio, em linhas.",
+          "Tela da conta: com Ver detalhes ligado, Resto período, Entradas realizadas e Saídas realizadas aparecem em linhas, uma abaixo da outra, com os pendentes em verde ou vermelho e os projetados em azul.",
+          "Tela da conta: cada transação tem um botão de três pontos com Concluir (ou Extornar), Alterar, Copiar e Deletar. Deletar pede confirmação.",
+          "No cadastro de uma transação, o botão Nova categoria cria a categoria ali mesmo, sem perder o que você já preencheu, e já deixa a nova marcada.",
+          "Tela inicial: o resumo do topo ganhou o mesmo visual da tela da conta.",
+          "Dashboard: o gráfico Entradas e saídas vem primeiro, e todos os gráficos têm o botão Maximizar, que mostra o gráfico em tela cheia ao lado do menu, com os filtros no topo. Esc ou Restaurar voltam.",
+          "Dashboard: no celular, os botões do gráfico Entradas e saídas ficam todos numa mesma linha.",
+        ],
+      },
+      {
+        titulo: "Mudanças",
+        icone: "sync_alt",
+        itens: [
+          "Clicar numa transação da tabela não abre mais nada: as ações ficam no botão de três pontos.",
+          "Dashboard: os gráficos por categoria agora são só em pizza; o modo Linhas no período foi removido.",
+          "Tela da conta: o Projetado abaixo do saldo atual considera o período filtrado, e o card separado de Saldo projetado saiu.",
+        ],
+      },
+    ],
+  },
+  {
     versao: "1.0.6-alpha",
     data: "29/11/2026",
     grupos: [

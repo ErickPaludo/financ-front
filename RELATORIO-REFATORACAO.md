@@ -1,4 +1,4 @@
-# Relatório da refatoração — FinancHub (front-end)
+# Relatório da refatoração — Financ Hub (front-end)
 
 **Data:** 16/11/2026
 **Escopo:** análise de todo o `src/` para remover código e CSS sem uso, transformar duplicações em componentes, hooks ou utilitários, aplicar o padrão do projeto (migração para MUI, clean code) e padronizar os nomes em português.
