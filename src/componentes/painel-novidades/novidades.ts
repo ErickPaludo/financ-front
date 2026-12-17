@@ -8,6 +8,36 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "1.0.1-beta",
+    data: "17/12/2026",
+    grupos: [
+      {
+        titulo: "Novidades",
+        icone: "auto_awesome",
+        itens: [
+          "Tela da conta: ao lado do olho, o botão do Dashboard abre os gráficos da mesma conta, com os mesmos filtros.",
+        ],
+      },
+      {
+        titulo: "Mudanças",
+        icone: "sync_alt",
+        itens: [
+          "Dashboard: em tela cheia, o gráfico mantém um bom tamanho em telas baixas, e a tela rola em vez de espremer o gráfico.",
+          "Dashboard: nas pizzas por categoria em tela cheia, a lista de categorias rola em vez de crescer: à direita no computador e embaixo no celular.",
+          "No celular, os gráficos em tela cheia ocupam a maior parte da altura da tela.",
+        ],
+      },
+      {
+        titulo: "Correções",
+        icone: "build",
+        itens: [
+          "Criar conta e entrar: em janelas baixas, o fim do formulário ficava cortado. Agora a página rola.",
+          "Menu lateral: recolher e expandir o menu ficava travado, principalmente na tela da conta e no Dashboard. Agora a animação é suave.",
+        ],
+      },
+    ],
+  },
+  {
     versao: "1.0.0-beta",
     data: "15/12/2026",
     grupos: [

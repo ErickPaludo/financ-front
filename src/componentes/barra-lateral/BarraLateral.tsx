@@ -750,13 +750,22 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
   }
 
   return (
-    <Box sx={{ position: "relative", flexShrink: 0 }}>
+    // Só o fundo da barra (o paper) anima a largura, por cima da página. O espaço reservado no
+    // layout muda num passo só: animar a largura dele refazia a página (e o blur do fundo) a cada
+    // quadro e a animação travava. Ao recolher, libera o espaço na hora; ao expandir, só no fim (delay).
+    <Box
+      sx={{
+        position: "relative",
+        flexShrink: 0,
+        width: largura,
+        transition: recolhida ? "none" : "width 0s .3s",
+      }}
+    >
       <Drawer
         variant="permanent"
         sx={{
-          width: largura,
+          width: "100%",
           height: "100%",
-          transition: "width .3s",
           "& .MuiDrawer-paper": {
             ...fundoGaveta,
             boxShadow: "4px 0 16px rgba(2, 8, 23, 0.3)",
@@ -779,7 +788,9 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           sx={{
             position: "absolute",
             top: "50%",
-            right: -13,
+            // acompanha a borda do paper, não a do espaço reservado (que muda num passo só)
+            left: largura - 13,
+            transition: "left .3s, background-color .2s",
             transform: "translateY(-50%)",
             zIndex: (t) => t.zIndex.drawer + 1,
             width: 26,

@@ -13,6 +13,7 @@ import {
   Icon,
   IconButton,
   Portal,
+  useMediaQuery,
   Stack,
   ToggleButton,
   ToggleButtonGroup,
@@ -32,7 +33,11 @@ import { PROPS_ALCA, useOrdemArrastavel } from "../../hooks/useOrdemArrastavel";
 import { useOrdemSalva } from "../../hooks/useOrdemSalva";
 import { useFlagSalva, useOpcaoSalva } from "../../hooks/useFlagSalva";
 import { CoresClaro, CoresEscuro } from "../../cores";
-import { estiloBotaoSecundario, estiloVidro } from "../../estilos";
+import {
+  CONSULTA_CELULAR,
+  estiloBotaoSecundario,
+  estiloVidro,
+} from "../../estilos";
 import {
   TIPO_MOVIMENTACAO,
   type GetMovimentacoes,
@@ -254,6 +259,7 @@ const CardGrafico: React.FC<PropCardGrafico> = ({
               zIndex: "appBar", // acima da página, abaixo de menus e tooltips
               display: "flex",
               flexDirection: "column",
+              overflowY: "auto",
               p: { xs: 2, md: 3 },
               ...estiloVidro, // o mesmo do card não maximizado (pedido do usuário)
               color: "var(--fnc-tx-texto)",
@@ -261,7 +267,19 @@ const CardGrafico: React.FC<PropCardGrafico> = ({
           >
             {filtros && <Box sx={{ mb: 1.5 }}>{filtros}</Box>}
             {cabecalho(true)}
-            <Box sx={{ flex: 1, minHeight: 0 }}>{children(true)}</Box>
+            {/* em tela baixa os filtros e as categorias tomavam quase tudo: o gráfico mantém
+                uma altura mínima e o painel rola (pedido do usuário) */}
+            <Box
+              sx={{
+                flex: 1,
+                minHeight: 0,
+                "@media (max-height: 800px)": { flex: "1 0 400px" },
+                // no celular os filtros tomam boa parte da tela: o gráfico fica com 70% da altura
+                [`@media ${CONSULTA_CELULAR}`]: { flex: "1 0 70vh" },
+              }}
+            >
+              {children(true)}
+            </Box>
           </Box>
         </Portal>
       )}
@@ -462,6 +480,7 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
   filtros,
 }) => {
   const { semCategoria } = useCoresGrafico();
+  const celular = useMediaQuery(CONSULTA_CELULAR);
   const fatias = useMemo(
     () => agruparPorCategoria(movimentacoes, tipo, semCategoria),
     [movimentacoes, tipo, semCategoria],
@@ -515,10 +534,25 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
           ]}
           slotProps={{
             ...TOOLTIP_NO_BODY,
-            legend: {
-              direction: "horizontal",
-              position: { vertical: "bottom", horizontal: "center" },
-            },
+            // maximizado, a legenda rola em vez de crescer: com muitas categorias ela tomava
+            // mais da metade da altura (relato do usuário). No celular fica embaixo, com altura
+            // limitada (à direita deixaria a rosca estreita); no resto, à direita numa coluna
+            legend: maximizado && celular
+              ? {
+                  direction: "horizontal",
+                  position: { vertical: "bottom", horizontal: "center" },
+                  sx: { maxHeight: "18vh", overflowY: "auto" },
+                }
+              : maximizado
+              ? {
+                  direction: "vertical",
+                  position: { vertical: "middle", horizontal: "end" },
+                  sx: { flexWrap: "nowrap", maxHeight: "100%", overflowY: "auto" },
+                }
+              : {
+                  direction: "horizontal",
+                  position: { vertical: "bottom", horizontal: "center" },
+                },
           }}
           sx={{
             ...ESTILO_GRAFICO,

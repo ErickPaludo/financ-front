@@ -13,6 +13,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 
 import Conecta from "../../services/api/apiConnect";
 import {
@@ -371,6 +372,7 @@ const Movimentacoes: React.FC = () => {
   // a rota (ContaDaRota) só mostra esta tela com a conta carregada
   const contaAtual = conta!;
   const idConta = contaAtual.idConta;
+  const { search } = useLocation();
   const idUsuario = user?.id;
 
   const [movimentacoes, setMovimentacoes] = useState<GetMovimentacoes>();
@@ -676,6 +678,17 @@ const Movimentacoes: React.FC = () => {
                 ocultos={ocultos}
                 onAlternar={alternarOcultos}
               />
+              {/* leva os filtros da URL junto, como o link da barra lateral */}
+              <Tooltip title="Dashboard">
+                <IconButton
+                  component={RouterLink}
+                  to={`/${idConta}/dashboard${search}`}
+                  aria-label="Dashboard"
+                  sx={{ ...estiloBotaoSecundario, width: 44 }}
+                >
+                  <Icon>insights</Icon>
+                </IconButton>
+              </Tooltip>
               {podeEditar && ehMestre && (
                 <Button
                   sx={{ ...estiloBotaoSecundario, px: 2.5 }}

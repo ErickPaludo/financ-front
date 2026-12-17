@@ -3,11 +3,13 @@
    Seletores com .fnc-login-page/.fnc-login-card na frente para vencer os estilos do tema MUI. */
 
 .fnc-login-page {
-  min-height: 100vh;
+  /* o body não rola (index.css): a página rola por dentro quando o cartão não cabe na altura */
+  height: 100vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* centraliza pelas margens automáticas do cartão e do rodapé: com center, o topo cortado não rolaria */
   gap: 24px;
   padding: 48px 24px;
   color-scheme: var(--fnc-login-esquemaCor);
