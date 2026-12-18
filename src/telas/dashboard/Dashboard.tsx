@@ -217,8 +217,17 @@ const CardGrafico: React.FC<PropCardGrafico> = ({
         </Typography>
         {celular && <Box sx={{ ml: "auto" }}>{botao(max)}</Box>}
       </Stack>
-      {/* ícones em cima, resumo (cards das séries, total) embaixo (pedido do usuário) */}
-      <Stack sx={{ alignItems: "flex-end", gap: 1, minWidth: 0 }}>
+      {/* resumo (cards das séries, total) à esquerda dos ícones; no celular, ícones em cima e
+          resumo embaixo (pedidos do usuário). row-reverse: se não couber, o resumo desce */}
+      <Stack
+        sx={{
+          flexDirection: celular ? "column" : "row-reverse",
+          flexWrap: "wrap",
+          alignItems: celular ? "flex-end" : "center",
+          gap: 1,
+          minWidth: 0,
+        }}
+      >
         {/* os ícones nunca se separam (pedido do usuário); no celular, mais juntos para caber */}
         <Stack
           direction="row"

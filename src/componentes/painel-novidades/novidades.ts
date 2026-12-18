@@ -27,7 +27,7 @@ export const NOVIDADES: Novidade[] = [
           "Dashboard: em tela cheia, o gráfico mantém um bom tamanho em telas baixas, e a tela rola em vez de espremer o gráfico.",
           "Dashboard: nas pizzas por categoria em tela cheia, a lista de categorias rola em vez de crescer: à direita no computador e embaixo no celular.",
           "No celular, os gráficos em tela cheia ocupam a maior parte da altura da tela.",
-          "Dashboard: os botões de cada gráfico ficam acima de Entradas, Saídas, Sobra e Saldo da conta.",
+          "Dashboard: no celular, os botões de cada gráfico ficam acima de Entradas, Saídas, Sobra e Saldo da conta.",
           "No celular, o botão Maximizar dos gráficos do Dashboard fica no canto superior direito, na linha do título.",
         ],
       },
