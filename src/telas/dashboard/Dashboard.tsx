@@ -24,6 +24,7 @@ import {
 import { BarChart } from "@mui/x-charts/BarChart";
 import { LineChart, lineClasses } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
+import { useYScale } from "@mui/x-charts/hooks";
 import { PieChart, pieClasses } from "@mui/x-charts/PieChart";
 import { ptBRLocaleText } from "@mui/x-charts/locales";
 
@@ -342,6 +343,20 @@ function SeletorFormato<T extends string>({
   );
 }
 
+// Zero destacado: sobra e saldo ficam negativos, e ele mostra onde vira prejuízo.
+// Sem valores no eixo Y (carregando, período vazio, séries só com vazios) a escala devolve NaN
+// e a linha do MUI ia para o DOM com y = NaN, enchendo o console de erros: aí não desenha.
+const LinhaZero: React.FC = () => {
+  const escalaY = useYScale();
+  if (!Number.isFinite(escalaY(0) as number)) return null;
+  return (
+    <ChartsReferenceLine
+      y={0}
+      lineStyle={{ stroke: "var(--fnc-tx-apoio)", strokeWidth: 1.5 }}
+    />
+  );
+};
+
 // Liga/desliga uma série do "Entradas e saídas" (saldo, sobra); ligado fica na cor da série.
 const BotaoSerie: React.FC<{
   rotulo: string;
@@ -516,20 +531,6 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
       id={id}
       titulo={titulo}
       filtros={filtros}
-      icones={
-        <BotaoSerie
-          rotulo="Valores das categorias"
-          dica={
-            verValores
-              ? "Ocultar o valor das categorias"
-              : "Mostrar o valor ao lado de cada categoria"
-          }
-          icone="paid"
-          cor="var(--fnc-tx-texto)" // branco no escuro, escuro no claro (pedido do usuário)
-          ligado={verValores}
-          setLigado={setVerValores}
-        />
-      }
       resumo={
         <Stack
           direction="row"
@@ -537,6 +538,19 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
           sx={{ alignItems: "center", flexWrap: "wrap", gap: 1.5, minWidth: 0 }}
         >
           <Typography sx={textoResumo}>Total {moeda(total)}</Typography>
+          {/* na linha do Total, que ele mostra/oculta por categoria (pedido do usuário) */}
+          <BotaoSerie
+            rotulo="Valores das categorias"
+            dica={
+              verValores
+                ? "Ocultar o valor das categorias"
+                : "Mostrar o valor ao lado de cada categoria"
+            }
+            icone="paid"
+            cor="var(--fnc-tx-texto)" // branco no escuro, escuro no claro (pedido do usuário)
+            ligado={verValores}
+            setLigado={setVerValores}
+          />
         </Stack>
       }
     >
@@ -800,13 +814,7 @@ const Dashboard: React.FC = () => {
       setLigado: setMostrarSaldo,
     },
   ].filter((card) => card !== false);
-  // sobra e saldo ficam negativos: o zero destacado mostra onde vira prejuízo
-  const linhaZero = (
-    <ChartsReferenceLine
-      y={0}
-      lineStyle={{ stroke: "var(--fnc-tx-apoio)", strokeWidth: 1.5 }}
-    />
-  );
+  const linhaZero = <LinhaZero />;
   // o mesmo gráfico em linhas ou barras: só o eixo X e os marcadores mudam (sobra e saldo também)
   const series = [
     linhaEntradas && {

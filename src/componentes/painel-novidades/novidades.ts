@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
         icone: "auto_awesome",
         itens: [
           "Tela da conta: ao lado do olho, o botão do Dashboard abre os gráficos da mesma conta, com os mesmos filtros.",
-          "Dashboard: nos gráficos por categoria, cada categoria mostra o valor ao lado do nome. O botão de cifrão no topo do gráfico mostra ou oculta os valores.",
+          "Dashboard: nos gráficos por categoria, cada categoria mostra o valor ao lado do nome. O botão de cifrão, ao lado do Total, mostra ou oculta os valores.",
           "Dashboard: com um gráfico em tela cheia, o botão Recarregar fica na barra do topo, entre Filtros e Cenário.",
         ],
       },
@@ -27,7 +27,7 @@ export const NOVIDADES: Novidade[] = [
           "Dashboard: em tela cheia, o gráfico mantém um bom tamanho em telas baixas, e a tela rola em vez de espremer o gráfico.",
           "Dashboard: nas pizzas por categoria em tela cheia, a lista de categorias rola em vez de crescer: à direita no computador e embaixo no celular.",
           "No celular, os gráficos em tela cheia ocupam a maior parte da altura da tela.",
-          "Dashboard: os botões de cada gráfico ficam acima de Entradas, Saídas, Sobra e Saldo da conta (e, nos gráficos por categoria, acima do total).",
+          "Dashboard: os botões de cada gráfico ficam acima de Entradas, Saídas, Sobra e Saldo da conta.",
           "No celular, o botão Maximizar dos gráficos do Dashboard fica no canto superior direito, na linha do título.",
         ],
       },

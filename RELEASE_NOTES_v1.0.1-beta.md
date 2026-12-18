@@ -19,7 +19,7 @@ Versão de ajustes: a tela de **criar conta** volta a funcionar em telas baixas,
 
 ### Dashboard: valor de cada categoria
 - Nos gráficos **Saídas por categoria** e **Entradas por categoria**, cada categoria mostra o valor ao lado do nome e da porcentagem (ex.: "Mercado 42% · R$ 120,00").
-- O botão com o ícone de **cifrão**, no topo do gráfico, mostra ou oculta esses valores nos dois gráficos. A escolha fica salva.
+- O botão com o ícone de **cifrão**, ao lado do **Total**, mostra ou oculta esses valores nos dois gráficos. A escolha fica salva.
 - Com os valores ocultos (o olho), eles aparecem escondidos também aqui.
 
 ### Dashboard: recarregar na tela cheia
@@ -32,7 +32,7 @@ Versão de ajustes: a tela de **criar conta** volta a funcionar em telas baixas,
 - Dashboard, gráficos em **tela cheia**: em telas baixas, o gráfico mantém um bom tamanho e a tela rola, em vez de ficar espremido abaixo dos filtros.
 - Dashboard, **pizzas por categoria** em tela cheia: a lista de categorias rola em vez de crescer. No computador, ela fica à direita da pizza; no celular, fica embaixo, ocupando pouco espaço.
 - **No celular**, os gráficos em tela cheia ocupam a maior parte da altura da tela.
-- Dashboard: os botões de cada gráfico (tipo de curva, linhas ou barras, por dia ou por mês…) ficam **acima** de Entradas, Saídas, Sobra e Saldo da conta (nos gráficos por categoria, acima do total).
+- Dashboard: os botões de cada gráfico (tipo de curva, linhas ou barras, por dia ou por mês…) ficam **acima** de Entradas, Saídas, Sobra e Saldo da conta.
 - **No celular**, o botão **Maximizar** de cada gráfico do Dashboard fica no canto superior direito, na linha do título.
 
 ---
