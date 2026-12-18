@@ -161,6 +161,8 @@ const CardGrafico: React.FC<PropCardGrafico> = ({
   icones,
 }) => {
   const [maximizado, setMaximizado] = useState(false);
+  // no celular o Maximizar vai para o canto superior direito, na linha do título (pedido do usuário)
+  const celular = useMediaQuery(CONSULTA_CELULAR);
   const restaurar = useCallback(() => setMaximizado(false), []);
   const area = useAreaCentral(maximizado, restaurar);
   const botao = (max: boolean) => (
@@ -188,7 +190,12 @@ const CardGrafico: React.FC<PropCardGrafico> = ({
     >
       <Stack
         direction="row"
-        sx={{ alignItems: "center", gap: 0.5, cursor: max ? "auto" : "grab" }}
+        sx={{
+          alignItems: "center",
+          gap: 0.5,
+          cursor: max ? "auto" : "grab",
+          width: celular ? "100%" : undefined,
+        }}
       >
         {/* só indica que o card arrasta (o card inteiro é arrastável) */}
         {!max && (
@@ -207,12 +214,10 @@ const CardGrafico: React.FC<PropCardGrafico> = ({
         >
           {titulo}
         </Typography>
+        {celular && <Box sx={{ ml: "auto" }}>{botao(max)}</Box>}
       </Stack>
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", gap: 1, flexWrap: "wrap", minWidth: 0 }}
-      >
-        {resumo}
+      {/* ícones em cima, resumo (cards das séries, total) embaixo (pedido do usuário) */}
+      <Stack sx={{ alignItems: "flex-end", gap: 1, minWidth: 0 }}>
         {/* os ícones nunca se separam (pedido do usuário); no celular, mais juntos para caber */}
         <Stack
           direction="row"
@@ -225,8 +230,9 @@ const CardGrafico: React.FC<PropCardGrafico> = ({
           }}
         >
           {icones}
-          {botao(max)}
+          {!celular && botao(max)}
         </Stack>
+        {resumo}
       </Stack>
     </Stack>
   );
@@ -466,6 +472,9 @@ type PropPizzaCategorias = {
   carregando: boolean;
   moeda: (valor: number) => string;
   filtros: ReactNode; // barra de filtros, no gráfico maximizado
+  // valor de cada categoria ao lado do nome, na legenda (pedido do usuário); vale para as duas roscas
+  verValores: boolean;
+  setVerValores: (ver: boolean) => void;
 };
 
 // Rosca com o total do tipo por categoria, cada fatia na cor da categoria (a mesma dos chips).
@@ -478,6 +487,8 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
   carregando,
   moeda,
   filtros,
+  verValores,
+  setVerValores,
 }) => {
   const { semCategoria } = useCoresGrafico();
   const celular = useMediaQuery(CONSULTA_CELULAR);
@@ -497,7 +508,7 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
     .filter((f) => percentual(f.value) !== "0%")
     .map((f) => ({
       ...f,
-      label: `${f.label} ${percentual(f.value)}`,
+      label: `${f.label} ${percentual(f.value)}${verValores ? ` · ${moeda(f.value)}` : ""}`,
     }));
 
   return (
@@ -505,6 +516,20 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
       id={id}
       titulo={titulo}
       filtros={filtros}
+      icones={
+        <BotaoSerie
+          rotulo="Valores das categorias"
+          dica={
+            verValores
+              ? "Ocultar o valor das categorias"
+              : "Mostrar o valor ao lado de cada categoria"
+          }
+          icone="paid"
+          cor="var(--fnc-tx-texto)" // branco no escuro, escuro no claro (pedido do usuário)
+          ligado={verValores}
+          setLigado={setVerValores}
+        />
+      }
       resumo={
         <Stack
           direction="row"
@@ -537,22 +562,27 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
             // maximizado, a legenda rola em vez de crescer: com muitas categorias ela tomava
             // mais da metade da altura (relato do usuário). No celular fica embaixo, com altura
             // limitada (à direita deixaria a rosca estreita); no resto, à direita numa coluna
-            legend: maximizado && celular
-              ? {
-                  direction: "horizontal",
-                  position: { vertical: "bottom", horizontal: "center" },
-                  sx: { maxHeight: "18vh", overflowY: "auto" },
-                }
-              : maximizado
-              ? {
-                  direction: "vertical",
-                  position: { vertical: "middle", horizontal: "end" },
-                  sx: { flexWrap: "nowrap", maxHeight: "100%", overflowY: "auto" },
-                }
-              : {
-                  direction: "horizontal",
-                  position: { vertical: "bottom", horizontal: "center" },
-                },
+            legend:
+              maximizado && celular
+                ? {
+                    direction: "horizontal",
+                    position: { vertical: "bottom", horizontal: "center" },
+                    sx: { maxHeight: "18vh", overflowY: "auto" },
+                  }
+                : maximizado
+                  ? {
+                      direction: "vertical",
+                      position: { vertical: "middle", horizontal: "end" },
+                      sx: {
+                        flexWrap: "nowrap",
+                        maxHeight: "100%",
+                        overflowY: "auto",
+                      },
+                    }
+                  : {
+                      direction: "horizontal",
+                      position: { vertical: "bottom", horizontal: "center" },
+                    },
           }}
           sx={{
             ...ESTILO_GRAFICO,
@@ -645,6 +675,10 @@ const Dashboard: React.FC = () => {
   );
   // sobra (entradas − saídas de cada ponto): também começa desligada (pedido do usuário)
   const [mostrarSobra, setMostrarSobra] = useFlagSalva("dashboardSobra");
+  const [valoresCategorias, setValoresCategorias] = useFlagSalva(
+    "dashboardValoresCategorias",
+    true,
+  );
   // botão Recarregar: busca de novo movimentações, categorias e o saldo de cada mês
   const [recargas, setRecargas] = useState(0);
   const recarregar = () => {
@@ -851,7 +885,23 @@ const Dashboard: React.FC = () => {
   };
 
   // filtros e cenários: no topo da tela e no gráfico maximizado (pedido do usuário)
-  const barraFiltros = (
+  const botaoRecarregar = (
+    <Tooltip title="Recarregar">
+      <span>
+        <IconButton
+          aria-label="Recarregar"
+          disabled={carregando || saldo.carregando}
+          onClick={recarregar}
+          sx={{ ...estiloBotaoSecundario, width: 44 }}
+        >
+          <Icon>refresh</Icon>
+        </IconButton>
+      </span>
+    </Tooltip>
+  );
+  // no gráfico maximizado o cabeçalho da tela fica escondido: o Recarregar vai na barra,
+  // entre os filtros e os cenários (pedido do usuário)
+  const barra = (comRecarregar: boolean) => (
     <Stack
       direction="row"
       sx={{ flexWrap: "wrap", alignItems: "flex-end", gap: 1.5 }}
@@ -865,6 +915,7 @@ const Dashboard: React.FC = () => {
         atalhosIgnoradas={atalhosIgnoradas}
         setAtalhosIgnoradas={salvarAtalhos}
       />
+      {comRecarregar && botaoRecarregar}
       <CenariosDashboard
         key={contaAtual.idConta}
         idConta={contaAtual.idConta}
@@ -877,6 +928,8 @@ const Dashboard: React.FC = () => {
       />
     </Stack>
   );
+  const barraFiltros = barra(false);
+  const filtrosMaximizado = barra(true);
   // controles e gráfico de Entradas e saídas
   // na linha do título, cada um da largura do conteúdo (pedidos do usuário); os que não cabem descem
   const seriesEntradasSaidas = (
@@ -913,7 +966,7 @@ const Dashboard: React.FC = () => {
         rotulo="Só dias com movimentação"
         dica="Mostrar só os dias (ou meses) que tiveram movimentação"
         icone="event_available"
-        cor="primary.main"
+        cor="var(--fnc-tx-texto)" // branco no escuro, escuro no claro (pedido do usuário)
         ligado={soComMovimento}
         setLigado={setSoComMovimento}
       />
@@ -982,7 +1035,7 @@ const Dashboard: React.FC = () => {
         <CardGrafico
           id="titulo-entradas-saidas"
           titulo="Entradas e saídas"
-          filtros={barraFiltros}
+          filtros={filtrosMaximizado}
           resumo={seriesEntradasSaidas}
           icones={iconesEntradasSaidas}
         >
@@ -1002,7 +1055,9 @@ const Dashboard: React.FC = () => {
           tipo={TIPO_MOVIMENTACAO.Despesa}
           carregando={carregando}
           moeda={moeda}
-          filtros={barraFiltros}
+          filtros={filtrosMaximizado}
+          verValores={valoresCategorias}
+          setVerValores={setValoresCategorias}
         />
       ),
     },
@@ -1018,7 +1073,9 @@ const Dashboard: React.FC = () => {
           tipo={TIPO_MOVIMENTACAO.Receita}
           carregando={carregando}
           moeda={moeda}
-          filtros={barraFiltros}
+          filtros={filtrosMaximizado}
+          verValores={valoresCategorias}
+          setVerValores={setValoresCategorias}
         />
       ),
     },
@@ -1041,18 +1098,7 @@ const Dashboard: React.FC = () => {
           subtitulo="Resumo do período"
         />
         <Stack direction="row" sx={{ gap: 1 }}>
-          <Tooltip title="Recarregar">
-            <span>
-              <IconButton
-                aria-label="Recarregar"
-                disabled={carregando || saldo.carregando}
-                onClick={recarregar}
-                sx={{ ...estiloBotaoSecundario, width: 44 }}
-              >
-                <Icon>refresh</Icon>
-              </IconButton>
-            </span>
-          </Tooltip>
+          {botaoRecarregar}
           <BotaoOcultarValores ocultos={ocultos} onAlternar={alternarOcultos} />
         </Stack>
       </Stack>
