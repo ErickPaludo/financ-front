@@ -27,7 +27,13 @@ import { CONSULTA_CELULAR } from "../../estilos";
 import { AuthContext } from "../../contexts/AuthContext";
 import { ContaContext } from "../../contexts/ContaContext";
 import type { ContaBancaria } from "../../models/contas-usuarios/GetContasBancarias";
-import { buscarContas } from "../../services/contas/contaUsuarioService";
+import {
+  buscarContaUsuario,
+  buscarContas,
+} from "../../services/contas/contaUsuarioService";
+import { PERMISSAO } from "../../utils/permissao";
+import Modal from "../modal/Modal";
+import Categorias from "../../telas/categorias/Categorias";
 import Conecta from "../../services/api/apiConnect";
 import type { ConviteResponse } from "../../models/convite/ConviteResponse";
 import MsgBox from "../../props/msg-box/MsgBox";
@@ -134,13 +140,17 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
   const barra = coresDaBarra(cores === CoresClaro);
 
   const nomeUsuario = user?.nomeCompleto || "Usuário";
-  const { conta, setConta, versaoContas } = useContext(ContaContext);
+  const { conta, setConta, versaoContas, contasAlteradas } =
+    useContext(ContaContext);
   const ehCelular = useMediaQuery(CONSULTA_CELULAR);
   const { calculadoraAberta, alternarCalculadora } = useCalculadora();
   const [recolhida, setRecolhida] = useState(false);
   const [mobileAberto, setMobileAberto] = useState(false);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   const [convitesPendentes, setConvitesPendentes] = useState(0);
+  const [categoriasAberto, setCategoriasAberto] = useState(false);
+  // só o mestre da conta aberta gerencia as categorias (id da conta verificada junto)
+  const [mestreDe, setMestreDe] = useState<number | null>(null);
   // subpainel aberto ao lado da barra (um por vez)
   const [painel, setPainel] = useState<Painel | null>(null);
   // lido ao montar (login ou recarregar): versão nova destaca o botão Novidades
@@ -187,6 +197,20 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
   // a conta selecionada, só nas telas dela; fora delas, null
   const contaAberta = conta && ehTelaDaConta(rotaAtual) ? conta : null;
   const naConta = contaAberta !== null;
+  const idContaAberta = contaAberta?.idConta;
+
+  // a permissão não vem na lista de contas; o vínculo do contexto pode ser de outra conta
+  useEffect(() => {
+    if (idContaAberta === undefined || !user) return;
+    let ativo = true;
+    buscarContaUsuario(idContaAberta, user.id).then((resposta) => {
+      if (ativo && resposta.dados?.conteudo[0]?.permissao === PERMISSAO.Mestre)
+        setMestreDe(idContaAberta);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [idContaAberta, user]);
   // painel visível (os da conta só na tela da conta; navegar pelo menu fecha, em aoNavegar)
   const painelVisivel =
     painel && (!PAINEIS[painel].daConta || naConta) ? painel : null;
@@ -470,6 +494,17 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
                     subitem: true,
                   },
                 )}
+                {/* abre a gaveta de categorias (saiu do cabeçalho da tela da conta; pedido do usuário) */}
+                {mestreDe === contaAberta.idConta &&
+                  botao(
+                    "Categorias",
+                    "sell",
+                    () => {
+                      setCategoriasAberto(true);
+                      setMobileAberto(false);
+                    },
+                    { selecionado: categoriasAberto, subitem: true },
+                  )}
               </Box>
             </Collapse>
           </>
@@ -479,8 +514,8 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           selecionado: painel === "convites",
           contagem: convitesPendentes,
         })}
-       {titulo("Utilitarios")}
-         {/* no celular a gaveta do menu fecha, senão cobriria a calculadora */}
+        {titulo("Utilitarios")}
+        {/* no celular a gaveta do menu fecha, senão cobriria a calculadora */}
         {botao(
           "Calculadora",
           "calculate",
@@ -500,7 +535,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           },
           { selecionado: painelVisivel === "juros" },
         )}
-        
+
         {/* fora das telas da conta: atalho para voltar à última conta aberta */}
         {ultimaConta && !naConta && (
           <>
@@ -716,6 +751,22 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
       {Conteudo && <Conteudo key={painelExibido} onClose={fecharPainel} />}
     </PainelLateral>
   );
+  // as telas da conta rebuscam categorias e movimentações em contasAlteradas
+  const gavetaCategorias = contaAberta && (
+    <Modal
+      aberto={categoriasAberto}
+      titulo="Categorias"
+      onClose={() => {
+        setCategoriasAberto(false);
+        contasAlteradas();
+      }}
+    >
+      <Categorias
+        idConta={contaAberta.idConta}
+        buscaMovimentacoes={contasAlteradas}
+      />
+    </Modal>
+  );
 
   const fundoGaveta = {
     bgcolor: barra.fundo,
@@ -774,6 +825,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           {conteudo}
         </Drawer>
         {paineis}
+        {gavetaCategorias}
       </>
     );
   }
@@ -840,6 +892,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
         </IconButton>
       )}
       {paineis}
+      {gavetaCategorias}
     </Box>
   );
 };

@@ -620,7 +620,7 @@ const PizzaCategorias: React.FC<PropPizzaCategorias> = ({
 
 // Dashboard da conta: gráficos do período (o mesmo ?inicio=&fim= da tela de transações).
 const Dashboard: React.FC = () => {
-  const { conta } = useContext(ContaContext);
+  const { conta, versaoContas } = useContext(ContaContext);
   // a rota (ContaDaRota) só mostra esta tela com a conta carregada
   const contaAtual = conta!;
   const { ocultos, alternarOcultos } = useValoresOcultos();
@@ -703,6 +703,16 @@ const Dashboard: React.FC = () => {
     "dashboardValoresCategorias",
     true,
   );
+  // contasAlteradas (ex.: categorias editadas pela barra lateral): rebusca categorias e
+  // movimentações; a versão vista evita repetir a busca quando só os filtros mudam
+  const versaoVista = useRef(versaoContas);
+  useEffect(() => {
+    if (versaoContas === versaoVista.current) return;
+    versaoVista.current = versaoContas;
+    buscarCategorias();
+    buscar();
+  }, [versaoContas, buscarCategorias, buscar]);
+
   // botão Recarregar: busca de novo movimentações, categorias e o saldo de cada mês
   const [recargas, setRecargas] = useState(0);
   const recarregar = () => {

@@ -5,8 +5,6 @@ import {
   FormControlLabel,
   Icon,
   IconButton,
-  Menu,
-  MenuItem,
   Paper,
   Stack,
   Switch,
@@ -33,9 +31,7 @@ import BotaoOcultarValores from "../../componentes/botao-ocultar-valores/BotaoOc
 import Modal from "../../componentes/modal/Modal";
 import TituloPagina from "../../componentes/titulo-pagina/TituloPagina";
 import TrocaConta from "../../componentes/troca-conta/TrocaConta";
-import Categorias from "../categorias/Categorias";
 import CadMov from "./cad-mov/CadMov";
-import CadTransferencia from "./cad-transferencia/CadTransferencia";
 import ImportarCsv from "./importar-csv/ImportarCsv";
 import CadConvite from "../../componentes/painel-convites/CadConvite";
 import TabelaMovimentacao from "./tabela/TabelaMovimentacao";
@@ -47,12 +43,7 @@ import FiltrosConta from "./filtros/FiltrosConta";
 import { useFiltrosUrl } from "./useFiltrosUrl";
 import { rotaMovimentacoes } from "./filtrosUrl";
 import { realProjetadoSem, resumoSem } from "./resumo";
-import {
-  exportarCsv,
-  exportarPdf,
-} from "../../services/movimentacoes/exportacao/exportacaoService";
-import logoAzul from "../../assets/pldprojects-logo-azul.svg";
-import MsgBox from "../../props/msg-box/MsgBox";
+import MenuArquivo from "./menu-arquivo/MenuArquivo";
 import {
   formatarDataHora,
   exibirMoeda,
@@ -74,7 +65,7 @@ import SouthWest from "@mui/icons-material/SouthWest";
 import NorthEast from "@mui/icons-material/NorthEast";
 import "./Movimentacoes.css";
 
-// "Nova transação": no cabeçalho e, no modo extrato, no topo do card da tabela
+// "Nova transação": entre o resumo e a tabela e, no modo extrato, no topo do card da tabela
 const estiloBotaoPrincipal = {
   borderRadius: "10px",
   bgcolor: "var(--fnc-tx-destaque)",
@@ -367,7 +358,7 @@ const ValorRodape: React.FC<{ rotulo: string; valor: string; cor: string }> = ({
 // valores iguais aos da URL (filtrosUrl.ts)
 
 const Movimentacoes: React.FC = () => {
-  const { conta, setConta, setContaUsuario, usuario, contasAlteradas } =
+  const { conta, setConta, setContaUsuario, usuario, versaoContas } =
     useContext(ContaContext);
   const { user } = useContext(AuthContext);
   // a rota (ContaDaRota) só mostra esta tela com a conta carregada
@@ -381,9 +372,7 @@ const Movimentacoes: React.FC = () => {
   const [filtrosCarregados, setFiltrosCarregados] = useState<string>();
   const [cadMovAberto, setCadMovAberto] = useState(false);
   const [conviteAberto, setConviteAberto] = useState(false);
-  const [transferenciaAberta, setTransferenciaAberta] = useState(false);
   const [importarAberto, setImportarAberto] = useState(false);
-  const [categoriasAberto, setCategoriasAberto] = useState(false);
   const { categorias, buscarCategorias } = useCategorias(idConta);
 
   // filtros na URL: recarregar ou compartilhar o link mantém o período, categorias, status e tipo
@@ -451,6 +440,16 @@ const Movimentacoes: React.FC = () => {
     buscarUsuarioDaConta();
     buscarMovimentacoes();
   }, [buscarUsuarioDaConta, buscarMovimentacoes]);
+
+  // contasAlteradas (ex.: categorias editadas pela barra lateral): rebusca categorias e
+  // movimentações; a versão vista evita repetir a busca quando só os filtros mudam
+  const versaoVista = useRef(versaoContas);
+  useEffect(() => {
+    if (versaoContas === versaoVista.current) return;
+    versaoVista.current = versaoContas;
+    buscarCategorias();
+    buscarMovimentacoes();
+  }, [versaoContas, buscarCategorias, buscarMovimentacoes]);
 
   // botão de recarregar: busca de novo conta, permissões, categorias e movimentações
   const recarregar = () => {
@@ -586,28 +585,8 @@ const Movimentacoes: React.FC = () => {
       titulo: ocultos ? undefined : detalheSaidas,
     },
   ];
-  const ehMestre = usuario?.permissao === PERMISSAO.Mestre;
   const podeEditar = usuario?.permissao !== PERMISSAO.Visualizador;
   const textoMaximizar = modoSimples ? "Restaurar" : "Maximizar (extrato)";
-
-  // exporta as transações da tela (com filtros, busca e ignoradas)
-  const dadosExportacao = {
-    conta: contaAtual.titulo,
-    inicio: filtros.inicio,
-    fim: filtros.fim,
-    movimentacoes: linhas,
-  };
-  const [gerandoPdf, setGerandoPdf] = useState(false);
-  const [erroPdf, setErroPdf] = useState(false);
-  const baixarPdf = () => {
-    setGerandoPdf(true);
-    exportarPdf(dadosExportacao, logoAzul)
-      .catch(() => setErroPdf(true))
-      .finally(() => setGerandoPdf(false));
-  };
-  const [ancoraExportar, setAncoraExportar] = useState<HTMLElement | null>(
-    null,
-  );
 
   // recarregar e maximizar: na barra da tabela e no rodapé do painel de filtros
   const botoesTela = (cor: string) => (
@@ -655,11 +634,13 @@ const Movimentacoes: React.FC = () => {
     >
       {!modoSimples && (
         <>
+          {/* Nova transação, Dashboard e olho no canto superior direito, na altura do título (pedido do usuário) */}
+          {/* no celular (xs), título e acesso ficam acima da linha de botões (pedido do usuário) */}
           <Stack
-            direction={{ xs: "column", md: "row" }}
+            direction={{ xs: "column", sm: "row" }}
             sx={{
               justifyContent: "space-between",
-              alignItems: { xs: "flex-start", md: "center" },
+              alignItems: "flex-start",
               gap: 2,
             }}
           >
@@ -678,12 +659,37 @@ const Movimentacoes: React.FC = () => {
                 </>
               }
             />
-
-            <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1.5 }}>
-              <BotaoOcultarValores
-                ocultos={ocultos}
-                onAlternar={alternarOcultos}
-              />
+            <Stack
+              direction="row"
+              sx={{
+                gap: 1.5,
+                flexWrap: "wrap",
+                justifyContent: { xs: "flex-start", sm: "flex-end" },
+              }}
+            >
+              {podeEditar && (
+                <Button
+                  variant="contained"
+                  startIcon={<Icon>add</Icon>}
+                  onClick={() => setCadMovAberto(true)}
+                  sx={{ ...estiloBotaoPrincipal, height: 44, px: 2.5 }}
+                >
+                  Nova transação
+                </Button>
+              )}
+              {experimentais && (
+                <MenuArquivo
+                  dados={{
+                    conta: contaAtual.titulo,
+                    inicio: filtros.inicio,
+                    fim: filtros.fim,
+                    movimentacoes: linhas,
+                  }}
+                  onImportar={
+                    podeEditar ? () => setImportarAberto(true) : undefined
+                  }
+                />
+              )}
               {/* leva os filtros da URL junto, como o link da barra lateral */}
               <Tooltip title="Dashboard">
                 <IconButton
@@ -695,90 +701,10 @@ const Movimentacoes: React.FC = () => {
                   <Icon>insights</Icon>
                 </IconButton>
               </Tooltip>
-              {podeEditar && ehMestre && (
-                <Button
-                  sx={{ ...estiloBotaoSecundario, px: 2.5 }}
-                  onClick={() => setCategoriasAberto(true)}
-                >
-                  Categorias
-                </Button>
-              )}
-              {podeEditar && (
-                <Button
-                  startIcon={<Icon>swap_horiz</Icon>}
-                  onClick={() => setTransferenciaAberta(true)}
-                  sx={{ ...estiloBotaoSecundario, px: 2.5 }}
-                >
-                  Transferir
-                </Button>
-              )}
-              {podeEditar && experimentais && (
-                <Button
-                  startIcon={<Icon>upload_file</Icon>}
-                  onClick={() => setImportarAberto(true)}
-                  sx={{ ...estiloBotaoSecundario, px: 2.5 }}
-                >
-                  Importar CSV
-                </Button>
-              )}
-              {experimentais && (
-                <Button
-                  startIcon={<Icon>download</Icon>}
-                  endIcon={<Icon>expand_more</Icon>}
-                  onClick={(e) => setAncoraExportar(e.currentTarget)}
-                  disabled={!linhas.length || gerandoPdf}
-                  aria-haspopup="menu"
-                  aria-expanded={!!ancoraExportar}
-                  sx={{ ...estiloBotaoSecundario, px: 2.5 }}
-                >
-                  {gerandoPdf ? "Gerando PDF..." : "Exportar"}
-                </Button>
-              )}
-              {erroPdf && (
-                <MsgBox
-                  tipo="aviso"
-                  titulo="Não foi possível gerar o PDF"
-                  descricao="Verifique a conexão e tente de novo."
-                  aoResponder={() => setErroPdf(false)}
-                />
-              )}
-              <Menu
-                anchorEl={ancoraExportar}
-                open={!!ancoraExportar}
-                onClose={() => setAncoraExportar(null)}
-              >
-                {[
-                  {
-                    rotulo: "CSV (Excel)",
-                    icone: "table_view",
-                    acao: () => exportarCsv(dadosExportacao),
-                  },
-                  { rotulo: "PDF", icone: "picture_as_pdf", acao: baixarPdf },
-                ].map(({ rotulo, icone, acao }) => (
-                  <MenuItem
-                    key={rotulo}
-                    onClick={() => {
-                      setAncoraExportar(null);
-                      acao();
-                    }}
-                  >
-                    <Icon fontSize="small" sx={{ mr: 1.5 }}>
-                      {icone}
-                    </Icon>
-                    {rotulo}
-                  </MenuItem>
-                ))}
-              </Menu>
-              {podeEditar && (
-                <Button
-                  variant="contained"
-                  startIcon={<Icon>add</Icon>}
-                  onClick={() => setCadMovAberto(true)}
-                  sx={{ ...estiloBotaoPrincipal, height: 44, px: 2.5 }}
-                >
-                  Nova transação
-                </Button>
-              )}
+              <BotaoOcultarValores
+                ocultos={ocultos}
+                onAlternar={alternarOcultos}
+              />
             </Stack>
           </Stack>
 
@@ -875,7 +801,6 @@ const Movimentacoes: React.FC = () => {
               )}
             </FaixaResumo>
           </Box>
-
         </>
       )}
 
@@ -895,21 +820,6 @@ const Movimentacoes: React.FC = () => {
       </Modal>
 
       <Modal
-        aberto={transferenciaAberta}
-        titulo="Transferência entre contas"
-        comCalculadora
-        onClose={() => setTransferenciaAberta(false)}
-      >
-        <CadTransferencia
-          onClose={() => {
-            setTransferenciaAberta(false);
-            buscarMovimentacoes(); // já busca a conta junto
-            contasAlteradas(); // saldo da outra conta na barra lateral
-          }}
-        />
-      </Modal>
-
-      <Modal
         aberto={importarAberto}
         titulo="Importar CSV"
         onClose={() => setImportarAberto(false)}
@@ -919,20 +829,6 @@ const Movimentacoes: React.FC = () => {
             setImportarAberto(false);
             buscarMovimentacoes(); // já busca a conta junto
           }}
-        />
-      </Modal>
-
-      <Modal
-        aberto={categoriasAberto}
-        titulo="Categorias"
-        onClose={() => {
-          setCategoriasAberto(false);
-          buscarCategorias();
-        }}
-      >
-        <Categorias
-          idConta={idConta}
-          buscaMovimentacoes={buscarMovimentacoes}
         />
       </Modal>
 

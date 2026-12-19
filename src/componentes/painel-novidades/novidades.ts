@@ -18,6 +18,16 @@ export const NOVIDADES: Novidade[] = [
           "Tela inicial: nos cards de conta, o botão do Dashboard, ao lado dos três pontos, abre direto os gráficos daquela conta.",
           "Dashboard e tela da conta: clique no nome da conta, no título, para ver todas as suas contas e trocar para outra sem sair da tela.",
           "Menu lateral: o ícone de Convites mostra quantos convites recebidos estão esperando sua resposta.",
+          "Nova transação: abas Lançamento e Transferência. Na Transferência, escolha a outra conta; os demais campos são os mesmos do lançamento.",
+        ],
+      },
+      {
+        titulo: "Mudanças",
+        icone: "sync_alt",
+        itens: [
+          "Tela da conta: o botão Transferir saiu; use a aba Transferência de Nova transação.",
+          "Tela da conta: o botão Categorias virou o item Categorias no menu lateral, abaixo da conta, junto de Dashboard e Membros da conta.",
+          "Tela da conta: Nova transação, Dashboard e o olho ficam no canto superior direito, na altura do título; Importar CSV e Exportar viraram um só botão, Importar e exportar, no mesmo canto.",
         ],
       },
     ],
