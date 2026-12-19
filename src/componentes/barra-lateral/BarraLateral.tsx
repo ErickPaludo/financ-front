@@ -28,6 +28,8 @@ import { AuthContext } from "../../contexts/AuthContext";
 import { ContaContext } from "../../contexts/ContaContext";
 import type { ContaBancaria } from "../../models/contas-usuarios/GetContasBancarias";
 import { buscarContas } from "../../services/contas/contaUsuarioService";
+import Conecta from "../../services/api/apiConnect";
+import type { ConviteResponse } from "../../models/convite/ConviteResponse";
 import MsgBox from "../../props/msg-box/MsgBox";
 import TituloSecao from "../titulo-secao/TituloSecao";
 import PainelMembros from "../painel-membros/PainelMembros";
@@ -105,6 +107,7 @@ type OpcoesBotao = {
   // vira link de verdade: o botão direito mostra "Abrir em nova guia" e Ctrl/meio-clique abrem outra aba
   rota?: string;
   destaque?: boolean; // ponto no ícone (ex.: novidades não vistas)
+  contagem?: number; // número no ícone (ex.: convites pendentes); 0 não aparece
 };
 
 // versão do app cujas novidades o usuário já abriu
@@ -137,6 +140,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
   const [recolhida, setRecolhida] = useState(false);
   const [mobileAberto, setMobileAberto] = useState(false);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
+  const [convitesPendentes, setConvitesPendentes] = useState(0);
   // subpainel aberto ao lado da barra (um por vez)
   const [painel, setPainel] = useState<Painel | null>(null);
   // lido ao montar (login ou recarregar): versão nova destaca o botão Novidades
@@ -211,6 +215,23 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
     };
   }, [rotaAtual, conta, versaoContas]);
 
+  // Convites recebidos pendentes; responder no painel chama contasAlteradas, que rebusca.
+  useEffect(() => {
+    let ativo = true;
+    Conecta<ConviteResponse>("/Convites", "GET").then((resposta) => {
+      // 404 = nenhum convite
+      if (ativo)
+        setConvitesPendentes(
+          (resposta.dados?.conteudo ?? []).filter(
+            (i) => i.convite.aceito === null,
+          ).length,
+        );
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [rotaAtual, versaoContas]);
+
   // ao seguir um link do menu: fecha a gaveta do celular e o subpainel
   const aoNavegar = () => {
     setMobileAberto(false);
@@ -241,6 +262,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
       subitem = false,
       rota,
       destaque = false,
+      contagem = 0,
     }: OpcoesBotao = {},
   ) => (
     <Tooltip key={texto} title={compacta ? texto : ""} placement="right">
@@ -271,7 +293,13 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
         <ListItemIcon
           sx={{ minWidth: 0, mr: compacta ? 0 : 1.5, color: "inherit" }}
         >
-          <Badge variant="dot" color="error" invisible={!destaque}>
+          <Badge
+            variant={contagem ? "standard" : "dot"}
+            badgeContent={contagem}
+            max={99}
+            color="error"
+            invisible={!destaque && !contagem}
+          >
             <Icon sx={{ fontSize: subitem ? 18 : undefined }}>{icone}</Icon>
           </Badge>
         </ListItemIcon>
@@ -449,6 +477,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
         {/* abre o subpainel de convites ao lado da barra */}
         {botao("Convites", "mail", () => alternarPainel("convites"), {
           selecionado: painel === "convites",
+          contagem: convitesPendentes,
         })}
        {titulo("Utilitarios")}
          {/* no celular a gaveta do menu fecha, senão cobriria a calculadora */}

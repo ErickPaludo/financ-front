@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Box, Typography } from "@mui/material";
 
 type PropTituloPagina = {
-  titulo: string;
+  titulo: ReactNode;
   subtitulo?: ReactNode;
 };
 

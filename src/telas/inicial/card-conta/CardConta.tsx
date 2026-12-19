@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { PROPS_ALCA } from "../../../hooks/useOrdemArrastavel";
 import {
   Box,
@@ -117,6 +117,7 @@ const CardConta: React.FC<PropCardConta> = ({
 }) => {
   const { setConta } = useContext(ContaContext);
   const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
 
   // Menu de 3 pontos: as mesmas opções da tela de configurações da conta.
   const [ancoraMenu, setAncoraMenu] = useState<HTMLElement | null>(null);
@@ -247,6 +248,32 @@ const CardConta: React.FC<PropCardConta> = ({
               onKeyDown={(e) => e.stopPropagation()}
               sx={{ display: "flex", mr: -1 }}
             >
+              {/* botão, não link: o card já é um <a> e link dentro de link é HTML inválido;
+                  Ctrl/meio-clique abrem em nova guia como num link */}
+              <Tooltip title="Dashboard">
+                <IconButton
+                  role="link"
+                  aria-label={`Abrir dashboard da conta ${conta.titulo}`}
+                  onClick={(e) => {
+                    const rota = `/${conta.idConta}/dashboard`;
+                    if (e.ctrlKey || e.metaKey) window.open(rota, "_blank");
+                    else {
+                      setConta(conta);
+                      navigate(rota);
+                    }
+                  }}
+                  onAuxClick={(e) => {
+                    // senão o meio-clique também abre a conta pelo link do card
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.button === 1)
+                      window.open(`/${conta.idConta}/dashboard`, "_blank");
+                  }}
+                  sx={{ width: 44, height: 44, color: "var(--fnc-tx-apoio)" }}
+                >
+                  <Icon>insights</Icon>
+                </IconButton>
+              </Tooltip>
               <IconButton
                 aria-label={`Opções da conta ${conta.titulo}`}
                 aria-haspopup="menu"

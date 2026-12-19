@@ -8,6 +8,21 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "1.0.2-beta",
+    data: "19/12/2026",
+    grupos: [
+      {
+        titulo: "Novidades",
+        icone: "auto_awesome",
+        itens: [
+          "Tela inicial: nos cards de conta, o botão do Dashboard, ao lado dos três pontos, abre direto os gráficos daquela conta.",
+          "Dashboard: clique no nome da conta, no título, para ver todas as suas contas e trocar o Dashboard para outra.",
+          "Menu lateral: o ícone de Convites mostra quantos convites recebidos estão esperando sua resposta.",
+        ],
+      },
+    ],
+  },
+  {
     versao: "1.0.1-beta",
     data: "17/12/2026",
     grupos: [
