@@ -7,7 +7,7 @@
 
 ## Resumo
 
-Versão de atalhos: os **cards de conta** da tela inicial abrem direto o **Dashboard**, o Dashboard permite **trocar de conta** sem sair dele, e o menu lateral mostra quantos **convites** estão esperando sua resposta.
+Versão de atalhos: os **cards de conta** da tela inicial abrem direto o **Dashboard**, o Dashboard e a tela da conta permitem **trocar de conta** sem sair da tela, e o menu lateral mostra quantos **convites** estão esperando sua resposta.
 
 ---
 
@@ -17,9 +17,9 @@ Versão de atalhos: os **cards de conta** da tela inicial abrem direto o **Dashb
 - Cada card de conta ganhou, ao lado dos três pontos, um botão com o ícone do **Dashboard**, que abre direto os gráficos daquela conta.
 - Ctrl+clique ou o clique com a rodinha do mouse abrem numa nova guia.
 
-### Dashboard: trocar de conta
-- No título do Dashboard, o nome da conta agora é clicável: abre a lista de todas as suas contas, e escolher uma mostra o Dashboard dela.
-- Ao trocar, o período volta ao mês atual e as categorias usadas são as que você deixou salvas naquela conta.
+### Dashboard e tela da conta: trocar de conta
+- No título do Dashboard e da tela de transações, o nome da conta agora é clicável: abre a lista de todas as suas contas, e escolher uma mostra a mesma tela daquela conta.
+- Ao trocar, o período volta ao mês atual e os filtros de categorias começam do zero, porque cada conta tem as suas. No Dashboard, entram as categorias que você deixou salvas naquela conta.
 
 ### Menu lateral: convites pendentes
 - O ícone de **Convites** mostra um número vermelho com quantos convites recebidos ainda esperam sua resposta. Depois de aceitar ou recusar, o número diminui.

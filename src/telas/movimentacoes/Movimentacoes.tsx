@@ -32,6 +32,7 @@ import { useExperimentais } from "../../hooks/useExperimentais";
 import BotaoOcultarValores from "../../componentes/botao-ocultar-valores/BotaoOcultarValores";
 import Modal from "../../componentes/modal/Modal";
 import TituloPagina from "../../componentes/titulo-pagina/TituloPagina";
+import TrocaConta from "../../componentes/troca-conta/TrocaConta";
 import Categorias from "../categorias/Categorias";
 import CadMov from "./cad-mov/CadMov";
 import CadTransferencia from "./cad-transferencia/CadTransferencia";
@@ -663,7 +664,12 @@ const Movimentacoes: React.FC = () => {
             }}
           >
             <TituloPagina
-              titulo={`Transações · ${contaAtual.titulo}`}
+              titulo={
+                <>
+                  Transações ·{" "}
+                  <TrocaConta conta={contaAtual} tela="contabancaria" />
+                </>
+              }
               subtitulo={
                 <>
                   Acesso: {usuario && nomePermissao(usuario.permissao)}

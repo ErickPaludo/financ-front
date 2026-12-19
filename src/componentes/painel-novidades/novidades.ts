@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
         icone: "auto_awesome",
         itens: [
           "Tela inicial: nos cards de conta, o botão do Dashboard, ao lado dos três pontos, abre direto os gráficos daquela conta.",
-          "Dashboard: clique no nome da conta, no título, para ver todas as suas contas e trocar o Dashboard para outra.",
+          "Dashboard e tela da conta: clique no nome da conta, no título, para ver todas as suas contas e trocar para outra sem sair da tela.",
           "Menu lateral: o ícone de Convites mostra quantos convites recebidos estão esperando sua resposta.",
         ],
       },

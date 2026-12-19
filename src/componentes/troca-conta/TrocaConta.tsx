@@ -11,16 +11,17 @@ import {
   MenuItem,
 } from "@mui/material";
 
-import type { ContaBancaria } from "../../../models/contas-usuarios/GetContasBancarias";
-import { buscarContas } from "../../../services/contas/contaUsuarioService";
+import type { ContaBancaria } from "../../models/contas-usuarios/GetContasBancarias";
+import { buscarContas } from "../../services/contas/contaUsuarioService";
 
 type PropTrocaConta = {
   conta: ContaBancaria;
+  tela: "dashboard" | "contabancaria"; // a escolhida abre na mesma tela
 };
 
-// Nome da conta no título do Dashboard: clicar lista as contas ativas do usuário e troca o
-// Dashboard para a escolhida, na mesma guia.
-const TrocaConta: React.FC<PropTrocaConta> = ({ conta }) => {
+// Nome da conta no título das telas da conta: clicar lista as contas ativas do usuário e abre a
+// mesma tela na escolhida, na mesma guia.
+const TrocaConta: React.FC<PropTrocaConta> = ({ conta, tela }) => {
   const [ancora, setAncora] = useState<HTMLElement | null>(null);
   const [contas, setContas] = useState<ContaBancaria[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -76,7 +77,7 @@ const TrocaConta: React.FC<PropTrocaConta> = ({ conta }) => {
             <MenuItem
               key={c.idConta}
               component={RouterLink}
-              to={`/${c.idConta}/dashboard`}
+              to={`/${c.idConta}/${tela}`}
               selected={c.idConta === conta.idConta}
               onClick={() => setAncora(null)}
             >

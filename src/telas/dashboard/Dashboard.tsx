@@ -61,7 +61,7 @@ import {
   type FiltrosMovimentacao,
 } from "../movimentacoes/filtrosUrl";
 import { useFiltrosUrl } from "../movimentacoes/useFiltrosUrl";
-import TrocaConta from "./troca-conta/TrocaConta";
+import TrocaConta from "../../componentes/troca-conta/TrocaConta";
 import CenariosDashboard from "./cenarios-dashboard/CenariosDashboard";
 import { filtrosDoCenario } from "./cenariosDashboard";
 import { useSaldosNoPeriodo } from "./useSaldosNoPeriodo";
@@ -1114,7 +1114,7 @@ const Dashboard: React.FC = () => {
         <TituloPagina
           titulo={
             <>
-              Dashboard · <TrocaConta conta={contaAtual} />
+              Dashboard · <TrocaConta conta={contaAtual} tela="dashboard" />
             </>
           }
           subtitulo="Resumo do período"
