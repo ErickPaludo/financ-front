@@ -8,6 +8,27 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "1.0.3",
+    data: "20/12/2026",
+    grupos: [
+      {
+        titulo: "Novidades",
+        icone: "auto_awesome",
+        itens: [
+          "Assistente Wall (experimental; ligue em Opções de usuário › Experimental › Funções experimentais): clique no robô ao lado do olho, na tela inicial ou na de transações, e escolha uma pergunta sobre gastos, entradas, pendentes, lançamentos repetidos ou suas contas. Dá para abrir chats de até duas contas ao mesmo tempo.",
+        ],
+      },
+      {
+        titulo: "Mudanças",
+        icone: "sync_alt",
+        itens: [
+          "Tela de transações: a busca por texto também encontra pelo valor (por exemplo, 30,00).",
+          "Tela de transações: o botão Nova transação ficou menor.",
+        ],
+      },
+    ],
+  },
+  {
     versao: "1.0.2-beta",
     data: "19/12/2026",
     grupos: [

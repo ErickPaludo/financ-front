@@ -47,6 +47,8 @@ import PainelLateral from "../painel-lateral/PainelLateral";
 import { iniciais } from "../../utils/formatacao";
 import { useUltimaConta } from "../../hooks/useUltimaConta";
 import { useCalculadora } from "../../hooks/useCalculadora";
+import { useAssistenteWall } from "../../hooks/useAssistenteWall";
+import { useExperimentais } from "../../hooks/useExperimentais";
 import { CoresClaro, CoresEscuro, coresDaBarra } from "../../cores";
 import type { ModoCor } from "../../tema";
 import logoAzul from "../../assets/pldprojects-logo-azul.svg";
@@ -144,6 +146,9 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
     useContext(ContaContext);
   const ehCelular = useMediaQuery(CONSULTA_CELULAR);
   const { calculadoraAberta, alternarCalculadora } = useCalculadora();
+  const { chatsWall, abrirWall } = useAssistenteWall();
+  // o Wall é experimental (pedido do usuário)
+  const { ativas: experimentais } = useExperimentais();
   const [recolhida, setRecolhida] = useState(false);
   const [mobileAberto, setMobileAberto] = useState(false);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
@@ -494,6 +499,24 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
                     subitem: true,
                   },
                 )}
+                {/* chat do assistente no canto da tela; no celular a gaveta do menu fecha, senão cobriria o chat */}
+                {experimentais &&
+                  botao(
+                    "Assistente Wall",
+                    "smart_toy",
+                    () => {
+                      abrirWall(contaAberta);
+                      setMobileAberto(false);
+                    },
+                    {
+                      selecionado: chatsWall.some(
+                        (c) =>
+                          c.conta.idConta === contaAberta.idConta &&
+                          !c.minimizado,
+                      ),
+                      subitem: true,
+                    },
+                  )}
                 {/* abre a gaveta de categorias (saiu do cabeçalho da tela da conta; pedido do usuário) */}
                 {mestreDe === contaAberta.idConta &&
                   botao(

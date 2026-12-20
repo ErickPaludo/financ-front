@@ -176,7 +176,7 @@ const OpcaoExpansivel: React.FC<PropOpcaoExpansivel> = ({
   );
 };
 
-// Liga/desliga as funções em teste (hoje: Importar CSV e Exportar na tela da conta).
+// Liga/desliga as funções em teste (hoje: Importar CSV, Exportar e o assistente Wall).
 const OpcaoExperimentais: React.FC = () => {
   const barra = useCoresBarra();
   const { ativas, alternarExperimentais } = useExperimentais();
@@ -196,7 +196,7 @@ const OpcaoExperimentais: React.FC = () => {
       </ListItemIcon>
       <ListItemText
         primary="Funções experimentais"
-        secondary="Importar CSV, exportar em CSV ou PDF e exportar e importar cenários. Podem mudar ou ter erros"
+        secondary="Importar CSV, exportar em CSV ou PDF, exportar e importar cenários e o assistente Wall. Podem mudar ou ter erros"
         slotProps={{
           primary: { sx: { fontSize: 14, fontWeight: 600 } },
           secondary: { sx: { fontSize: 12, color: barra.apoio } },

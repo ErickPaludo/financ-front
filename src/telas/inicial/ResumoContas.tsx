@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import BotaoOcultarValores from "../../componentes/botao-ocultar-valores/BotaoOcultarValores";
+import BotaoWall from "../../componentes/assistente-wall/BotaoWall";
 
 import type { ConteudoContas } from "../../models/contas-usuarios/GetContasBancarias";
 import { AuthContext } from "../../contexts/AuthContext";
@@ -62,6 +63,8 @@ const ResumoContas: React.FC<PropResumoContas> = ({
             ocultos={ocultarValores}
             onAlternar={onAlternarOcultar}
           />
+          {/* sem conta: o botão pergunta qual (pedido do usuário) */}
+          <BotaoWall />
         </Stack>
       </Stack>
 

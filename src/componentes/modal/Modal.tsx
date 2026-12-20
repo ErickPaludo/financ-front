@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   Box,
   Drawer,
@@ -13,6 +13,7 @@ import { ThemeProvider } from "@mui/material/styles";
 
 import { tema as temaEscuro } from "../../tema";
 import { useCalculadora } from "../../hooks/useCalculadora";
+import { useAssistenteWall } from "../../hooks/useAssistenteWall";
 import {
   CoresClaro,
   CoresEscuro,
@@ -39,6 +40,12 @@ const Modal: React.FC<PropModal> = ({
   children,
 }) => {
   const { calculadoraAberta, alternarCalculadora } = useCalculadora();
+  const { minimizarTodosWall } = useAssistenteWall();
+
+  // ao abrir, minimiza os chats do Wall, que ficam à direita (pedido do usuário)
+  useEffect(() => {
+    if (aberto) minimizarTodosWall();
+  }, [aberto]); // eslint-disable-line react-hooks/exhaustive-deps
   const temaAtual = useTheme();
   const claro = temaAtual.palette.mode === "light";
   const barra = coresDaBarra(claro);

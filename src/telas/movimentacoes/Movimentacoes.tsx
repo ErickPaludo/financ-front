@@ -28,6 +28,7 @@ import { useCategorias } from "../../hooks/useCategorias";
 import { useValoresOcultos } from "../../hooks/useValoresOcultos";
 import { useExperimentais } from "../../hooks/useExperimentais";
 import BotaoOcultarValores from "../../componentes/botao-ocultar-valores/BotaoOcultarValores";
+import BotaoWall from "../../componentes/assistente-wall/BotaoWall";
 import Modal from "../../componentes/modal/Modal";
 import TituloPagina from "../../componentes/titulo-pagina/TituloPagina";
 import TrocaConta from "../../componentes/troca-conta/TrocaConta";
@@ -386,6 +387,13 @@ const Movimentacoes: React.FC = () => {
   } = filtros;
   const [mostraDetalhes, setMostraDetalhes] = useState(false);
   const [busca, setBusca] = useState("");
+  // ?busca= (link "ver" do Wall) preenche a busca; mudar os filtros tira o parâmetro sem limpar a busca
+  const buscaUrl = new URLSearchParams(search).get("busca");
+  const [buscaUrlVista, setBuscaUrlVista] = useState<string | null>(null);
+  if (buscaUrl !== buscaUrlVista) {
+    setBuscaUrlVista(buscaUrl);
+    if (buscaUrl !== null) setBusca(buscaUrl);
+  }
   const [ignoradas, setIgnoradas] = useState<number[]>([]);
   const { ocultos, alternarOcultos } = useValoresOcultos();
   // Importar e Exportar ainda são experimentais: só aparecem com a opção ligada no painel do usuário
@@ -462,12 +470,16 @@ const Movimentacoes: React.FC = () => {
   };
 
   // busca por texto e categorias ignoradas só na tela: a API não filtra nenhum dos dois
-  const termo = normalizarNome(busca);
+  // o Intl separa "R$" do número com espaço especial: igualado ao comum para a busca achar o valor
+  const textoBusca = (texto: string) =>
+    normalizarNome(texto.replace(/\s/g, " "));
+  const termo = textoBusca(busca);
   const linhas = (movimentacoes?.conteudo.movimentacaos ?? []).filter(
     (mov) =>
       (!termo ||
         normalizarNome(mov.titulo).includes(termo) ||
-        normalizarNome(mov.observacao ?? "").includes(termo)) &&
+        normalizarNome(mov.observacao ?? "").includes(termo) ||
+        textoBusca(formatarMoeda(mov.valor)).includes(termo)) &&
       // basta uma categoria ignorada para sumir (pedido do usuário; o dashboard só tira a categoria)
       !mov.categorias.some((c) => ignoradas.includes(c.idCategoria)),
   );
@@ -672,7 +684,14 @@ const Movimentacoes: React.FC = () => {
                   variant="contained"
                   startIcon={<Icon>add</Icon>}
                   onClick={() => setCadMovAberto(true)}
-                  sx={{ ...estiloBotaoPrincipal, height: 44, px: 2.5 }}
+                  // menor que os botões de ícone ao lado (pedido do usuário)
+                  sx={{
+                    ...estiloBotaoPrincipal,
+                    height: 36,
+                    px: 1.5,
+                    fontSize: "0.875rem",
+                    alignSelf: "center",
+                  }}
                 >
                   Nova transação
                 </Button>
@@ -705,6 +724,8 @@ const Movimentacoes: React.FC = () => {
                 ocultos={ocultos}
                 onAlternar={alternarOcultos}
               />
+              {/* abre o chat do Wall desta conta (pedido do usuário) */}
+              <BotaoWall conta={contaAtual} />
             </Stack>
           </Stack>
 

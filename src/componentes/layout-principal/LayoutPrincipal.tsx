@@ -29,6 +29,7 @@ import Carregamento from "../carregamento/Carregamento";
 import BarraLateral from "../barra-lateral/BarraLateral";
 import MsgBox from "../../props/msg-box/MsgBox";
 import Calculadora from "../calculadora/Calculadora";
+import AssistenteWall from "../assistente-wall/AssistenteWall";
 import { criarTema, tema as temaEscuro } from "../../tema";
 import { CoresClaro, CoresEscuro, variaveisTelas } from "../../cores";
 import { useModoCor } from "../../hooks/useModoCor";
@@ -149,6 +150,7 @@ const LayoutPrincipal: React.FC = () => {
               <Outlet />
             </main>
             <Calculadora />
+            <AssistenteWall />
           </div>
         </ThemeProvider>
       </div>
