@@ -6,6 +6,7 @@ import { periodoDoMes } from "../../../utils/formatacao";
 import { BarrasCategorias, EMais, Lista, Valores } from "../pecasWall";
 import {
   atrasadas,
+  maioresGastos,
   periodo,
   proximosVencimentos,
   resumoPendentes,
@@ -21,6 +22,7 @@ import {
   plural,
   soPendentes,
   valorComCor,
+  type Filtros,
   type GrupoPerguntas,
   type Moeda,
 } from "./baseWall";
@@ -64,25 +66,35 @@ export const PENDENTES: GrupoPerguntas = {
   titulo: "Pendentes",
   perguntas: [
     {
-      texto: "Quantas movimentações estão pendentes para este mês?",
+      texto: "O que vence hoje?",
       responder: ({ conta, moeda }) => {
-        const filtros = soPendentes(periodoDoMes());
+        const hoje = dayjs();
+        const filtros = soPendentes(
+          periodo(hoje.startOf("day"), hoje.endOf("day")),
+        );
         return comMovimentacoes(conta.idConta, filtros, (movs) => {
-          const p = resumoPendentes(movs, conta.saldoAtual);
-          if (!p.quantidade)
-            return { texto: "Não há movimentações pendentes neste mês." };
+          if (!movs.length)
+            return {
+              texto: "Nada pendente vence hoje. As atrasadas não entram aqui.",
+            };
+          const { entradas, saidas } = totais(movs);
           return {
             texto: (
               <>
-                Há {plural(p.quantidade, "pendente")} neste mês:
+                Vence hoje:
+                <Lista
+                  itens={movs.map((m) => (
+                    <>
+                      {m.titulo}: {valorComCor(m, moeda)}
+                    </>
+                  ))}
+                />
                 <Valores
                   linhas={[
-                    linhaEntrada(`${p.qtdEntradas} de entrada`, moeda(p.entradas)),
-                    linhaSaida(`${p.qtdSaidas} de saída`, moeda(p.saidas)),
+                    linhaEntrada("A receber", moeda(entradas)),
+                    linhaSaida("A pagar", moeda(saidas)),
                   ]}
                 />
-                Se todas forem concluídas, o saldo da conta vai de{" "}
-                {moeda(conta.saldoAtual)} para <b>{moeda(p.saldoPrevisto)}</b>.
               </>
             ),
             ver: filtros,
@@ -118,6 +130,73 @@ export const PENDENTES: GrupoPerguntas = {
                   "O saldo não fica negativo nesses dias."
                 )}{" "}
                 As atrasadas não entram nesta conta.
+              </>
+            ),
+            ver: filtros,
+          };
+        });
+      },
+    },
+    {
+      texto: "Quantas movimentações estão pendentes para este mês?",
+      responder: ({ conta, moeda }) => {
+        const filtros = soPendentes(periodoDoMes());
+        return comMovimentacoes(conta.idConta, filtros, (movs) => {
+          const p = resumoPendentes(movs, conta.saldoAtual);
+          if (!p.quantidade)
+            return { texto: "Não há movimentações pendentes neste mês." };
+          return {
+            texto: (
+              <>
+                Há {plural(p.quantidade, "pendente")} neste mês:
+                <Valores
+                  linhas={[
+                    linhaEntrada(
+                      `${p.qtdEntradas} de entrada`,
+                      moeda(p.entradas),
+                    ),
+                    linhaSaida(`${p.qtdSaidas} de saída`, moeda(p.saidas)),
+                  ]}
+                />
+                Se todas forem concluídas, o saldo da conta vai de{" "}
+                {moeda(conta.saldoAtual)} para <b>{moeda(p.saldoPrevisto)}</b>.
+              </>
+            ),
+            ver: filtros,
+          };
+        });
+      },
+    },
+    {
+      texto: "Qual a maior conta a pagar do mês?",
+      responder: ({ conta, moeda }) => {
+        const filtros: Filtros = {
+          ...soPendentes(periodoDoMes()),
+          tipo: "saida",
+        };
+        return comMovimentacoes(conta.idConta, filtros, (movs) => {
+          const maiores = maioresGastos(movs, 3);
+          if (!maiores.length)
+            return { texto: "Não há contas a pagar pendentes neste mês." };
+          const [maior, ...outras] = maiores;
+          return {
+            texto: (
+              <>
+                A maior conta a pagar deste mês é <b>{maior.titulo}</b>:{" "}
+                {moeda(maior.valor)}, no dia {dia(maior)}.
+                {outras.length > 0 && (
+                  <>
+                    {" "}
+                    Depois dela:
+                    <Lista
+                      itens={outras.map((m) => (
+                        <>
+                          {m.titulo}: {moeda(m.valor)} ({dia(m)})
+                        </>
+                      ))}
+                    />
+                  </>
+                )}
               </>
             ),
             ver: filtros,
@@ -189,6 +268,51 @@ export const PENDENTES: GrupoPerguntas = {
             };
           },
         );
+      },
+    },
+    {
+      texto: "Quanto tenho a receber?",
+      // shortcut: só até 5 anos à frente; entrada pendente mais distante fica de fora
+      responder: ({ conta, moeda }) => {
+        const filtros: Filtros = {
+          ...soPendentes(ateOFim(dayjs().add(5, "year").endOf("year"))),
+          tipo: "entrada",
+        };
+        return comMovimentacoes(conta.idConta, filtros, (movs) => {
+          if (!movs.length)
+            return { texto: "Não há entradas pendentes nesta conta." };
+          const lista = [...movs].sort(
+            (a, b) =>
+              dayjs(a.dthrMovimentacao).valueOf() -
+              dayjs(b.dthrMovimentacao).valueOf(),
+          );
+          const agora = dayjs();
+          return {
+            texto: (
+              <>
+                Você tem {moeda(totais(lista).entradas)} a receber (
+                {lista.length === 1
+                  ? "1 entrada pendente"
+                  : `${lista.length} entradas pendentes`}
+                ):
+                <Lista
+                  itens={lista.slice(0, MAXIMO_ITENS).map((m) => (
+                    <>
+                      {dayjs(m.dthrMovimentacao).format("DD/MM/YYYY")}{" "}
+                      {m.titulo}: {moeda(m.valor)}
+                      {dayjs(m.dthrMovimentacao).isBefore(agora) &&
+                        " (atrasada)"}
+                    </>
+                  ))}
+                />
+                {lista.length > MAXIMO_ITENS && (
+                  <EMais quantos={lista.length - MAXIMO_ITENS} />
+                )}
+              </>
+            ),
+            ver: filtros,
+          };
+        });
       },
     },
     {

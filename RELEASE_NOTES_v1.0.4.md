@@ -7,7 +7,7 @@
 
 ## Resumo
 
-O assistente **Wall** ficou mais completo: novas perguntas (**Como foi o mês?**, **Quanto entrou no mês?** e **Quanto eu já guardei?**), respostas com **gráficos de barras** e valores coloridos, atalhos para as perguntas mais usadas e a opção de **digitar** o nome de uma categoria. O chat agora também abre no **Dashboard** e pode ser **maximizado**. No menu lateral recolhido, o nome de cada opção aparece abaixo do ícone.
+O assistente **Wall** ficou mais completo: mais de 20 perguntas novas (como **O que gastei hoje?**, **Vou fechar o mês no positivo?**, **O que vence hoje?**, **Como foi o mês?**, **Quanto entrou no mês?** e **Quanto eu já guardei?**), respostas com **gráficos de barras** e valores coloridos, atalhos para as perguntas mais usadas e a opção de **digitar** o nome de uma categoria. O chat agora também abre no **Dashboard** e pode ser **maximizado**. No menu lateral recolhido, o nome de cada opção aparece abaixo do ícone.
 
 O Wall continua sendo uma **função experimental**: para usar, ligue em Opções de usuário › Experimental › Funções experimentais.
 
@@ -22,10 +22,15 @@ O Wall continua sendo uma **função experimental**: para usar, ligue em Opçõe
 - **Até dois chats:** com dois chats abertos, tentar abrir um terceiro não fecha mais o mais antigo. Aparece o aviso "O Wall está cansado! Ele ainda precisa encerrar duas conversas", e é só fechar um dos chats para abrir outro.
 - **Nova conversa:** o botão de recomeçar, no topo do chat, apaga a conversa e começa outra.
 - **Atalhos:** acima do botão **Perguntas** ficam atalhos para as perguntas mais usadas (Como foi o mês?, Gastando mais que o normal?, Quanto posso gastar por dia?, Vence em 7 dias e Top 5 do mês). Para ver todos, arraste a faixa para o lado, com o dedo ou com o mouse.
-- **Perguntas por assunto:** o botão **Perguntas** abre um painel com abas, uma para cada assunto (Gastos, Entradas e sobra, Pendentes, Conferência e Contas). Para fechar, use a seta ou clique fora do painel.
+- **Perguntas por assunto:** o botão **Perguntas** abre um painel com abas, uma para cada assunto (Gastos, Entradas e sobra, Pendentes, Conferência e Contas). Em cada aba, as perguntas vêm em ordem de tempo: primeiro as do dia, depois as da semana, do mês e as de períodos maiores. Para fechar, use a seta ou clique fora do painel.
 - **Novas perguntas:**
   - **Como foi o mês?** Mostra o que entrou, o que saiu, quanto sobrou e o saldo. Botões levam ao mês passado, a este mês ou ao próximo. No próximo mês, conta só o que está pendente e mostra o saldo previsto no fim dele.
   - **Quanto entrou no mês?** Mostra o total e um gráfico por categoria. Também dá para ver o mês passado, este mês ou o próximo.
+  - **Gastos:** O que gastei hoje?, ontem? e na semana? (total e lista dos gastos, do maior para o menor, pendentes incluídos; a semana são os últimos 7 dias), Estou gastando mais que no mês passado? (até o mesmo dia), Quanto gastei com coisas pequenas este mês? (abaixo de R$ 50), Em qual mês do último ano eu mais gastei?, Em que dia da semana eu mais gasto? e Quanto gastei com um nome? (digite, por exemplo, "ifood").
+  - **Entradas e sobra:** Vou fechar o mês no positivo?, Quanto da minha renda vai para cada categoria? (mês passado), Quanto eu guardo por mês, em média? e Quanto tempo meu saldo dura sem entradas?
+  - **Pendentes:** O que vence hoje?, Qual a maior conta a pagar do mês? e Quanto tenho a receber?
+  - **Conferência:** Tem algum gasto fora do comum este mês? (pelo menos 1,5 vez o que aquele gasto costuma custar nos 6 meses anteriores), Tenho lançamentos sem categoria? e Tenho pendentes esquecidas? (há mais de 30 dias).
+  - **Contas:** Qual conta mais gastou no mês? e Como o saldo evoluiu nos últimos 6 meses?
   - **Quanto eu já guardei?** Escolha se você registra o que guarda pela **categoria** ou pelo **nome** do lançamento. Pelo nome, digite o nome ou parte dele (por exemplo, "poupança"). O Wall soma as saídas já concluídas e mostra desde quando você guarda.
 - **Digitar a categoria:** quando o Wall pergunta qual categoria, além de clicar numa delas, você pode digitar o nome. Enquanto você digita, ficam só as categorias parecidas. Se nenhuma combinar, o Wall avisa.
 - **Gráficos de barras:** as respostas com valores por categoria (por exemplo, "Quanto gastei em cada categoria no último mês?") mostram uma barra deitada para cada categoria, na cor dela, com o valor na ponta. Passe o mouse na barra para ver a porcentagem.

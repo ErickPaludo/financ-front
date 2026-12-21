@@ -1,11 +1,13 @@
 import dayjs from "dayjs";
 
-import { periodoDoMes } from "../../../utils/formatacao";
+import { emCentavos, periodoDoMes } from "../../../utils/formatacao";
 import { calcularJuros } from "../../painel-juros/jurosCompostos";
 import { BarrasCategorias, BarrasSobra, Lista, Valores } from "../pecasWall";
 import {
+  duracaoSaldo,
   gastoPorDia,
   gastosPorCategoria,
+  mediaMensal,
   mesesAnteriores,
   resumoPendentes,
   sobraPorMes,
@@ -25,6 +27,7 @@ import {
   plural,
   soEntradas,
   soPendentes,
+  soSaidas,
   type Contexto,
   type Filtros,
   type GrupoPerguntas,
@@ -158,7 +161,11 @@ const quantoEntrou = async (
 };
 
 // "Se eu guardar o que sobra…": quanto `media` por mês renderia em 12 meses a cada taxa
-const simularGuardado = (media: number, taxa: number, moeda: Contexto["moeda"]) => {
+const simularGuardado = (
+  media: number,
+  taxa: number,
+  moeda: Contexto["moeda"],
+) => {
   const r = calcularJuros({
     valorInicial: 0,
     aporteMensal: media,
@@ -186,10 +193,11 @@ const simularGuardado = (media: number, taxa: number, moeda: Contexto["moeda"]) 
 };
 
 // "guardar" = saída concluída (ex.: aplicação), escolhida pela categoria ou pelo título
-const quantoGuardei = async ({
-  conta,
-  moeda,
-}: Contexto): Promise<Resposta | null> => {
+// `media`: divide o total pelos meses desde o primeiro lançamento, o mês atual incluído
+const quantoGuardei = async (
+  { conta, moeda }: Contexto,
+  media = false,
+): Promise<Resposta | null> => {
   const filtros: Filtros = {
     ...ateOFim(dayjs().endOf("day")),
     tipo: "saida",
@@ -202,6 +210,13 @@ const quantoGuardei = async ({
     titulo?: string,
   ): Resposta => {
     const g = totalGuardado(movs, titulo);
+    if (g.quantidade && media && g.desde) {
+      const meses = dayjs().diff(g.desde.startOf("month"), "month") + 1;
+      return {
+        texto: `Desde ${g.desde.format("MM/YYYY")} você guarda, em média, ${moeda(emCentavos(g.total / meses))} por mês em ${nome}: ${moeda(g.total)} em ${meses === 1 ? "1 mês" : `${meses} meses`}.`,
+        ver,
+      };
+    }
     return g.quantidade
       ? {
           texto: `Você guardou ${moeda(g.total)} em ${nome}: ${g.quantidade} ${g.quantidade === 1 ? "lançamento concluído" : "lançamentos concluídos"} desde ${g.desde?.format("DD/MM/YYYY")}.`,
@@ -262,6 +277,95 @@ export const ENTRADAS: GrupoPerguntas = {
       responder: (ctx) => quantoEntrou(ctx, "atual"),
     },
     {
+      texto: "Vou fechar o mês no positivo?",
+      // sobra do mês com as pendentes dele + saldo previsto no fim (todas as pendentes até lá)
+      responder: async ({ conta, moeda }) => {
+        const p = periodoDoMes();
+        const [movs, pendentes] = await Promise.all([
+          buscarMovimentacoes(conta.idConta, p),
+          buscarMovimentacoes(
+            conta.idConta,
+            soPendentes(ateOFim(dayjs().endOf("month"))),
+          ),
+        ]);
+        if (!movs || !pendentes) return null;
+        const t = totais(movs);
+        const { saldoPrevisto } = resumoPendentes(pendentes, conta.saldoAtual);
+        return {
+          texto: (
+            <>
+              {t.sobra >= 0
+                ? "Sim: contando as pendentes, este mês deve fechar no positivo."
+                : "Não: contando as pendentes, este mês deve fechar no negativo."}
+              <Valores
+                linhas={[
+                  linhaEntrada("Vai entrar no mês", moeda(t.entradas)),
+                  linhaSaida("Vai sair no mês", moeda(t.saidas)),
+                  linhaSobra(moeda(t.sobra)),
+                  {
+                    rotulo: "Saldo previsto no fim do mês",
+                    valor: moeda(saldoPrevisto),
+                  },
+                ]}
+              />
+            </>
+          ),
+          ver: p,
+        };
+      },
+    },
+    {
+      texto: "Quanto posso gastar por dia até o fim do mês?",
+      responder: ({ conta, moeda }) =>
+        comMovimentacoes(
+          conta.idConta,
+          soPendentes(ateOFim(dayjs().endOf("month"))),
+          (movs) => {
+            const { saldoPrevisto } = resumoPendentes(movs, conta.saldoAtual);
+            const { dias, valor } = gastoPorDia(saldoPrevisto);
+            const fecha = `Contando as pendentes até o fim do mês, a conta deve fechar com ${moeda(saldoPrevisto)}.`;
+            return {
+              texto:
+                saldoPrevisto <= 0
+                  ? `${fecha} O ideal é não gastar mais neste mês.`
+                  : `${fecha} Dá para gastar ${moeda(valor)} por dia nos ${plural(dias, "dia")} que faltam (hoje incluído) sem ficar no negativo.`,
+            };
+          },
+        ),
+    },
+    {
+      texto: "Quanto da minha renda vai para cada categoria?",
+      responder: ({ conta, moeda }) => {
+        const p = mesesAnteriores(1);
+        return comMovimentacoes(conta.idConta, p, (movs) => {
+          const { entradas } = totais(movs);
+          if (!entradas)
+            return {
+              texto: "Não entrou nada no mês passado para comparar.",
+            };
+          const { total, categorias } = gastosPorCategoria(movs);
+          const parte = (valor: number) => Math.round((valor / entradas) * 100);
+          return {
+            texto: (
+              <>
+                No mês passado entraram {moeda(entradas)} e saíram{" "}
+                {moeda(total)} ({parte(total)}% do que entrou). Por categoria:
+                <BarrasCategorias
+                  categorias={categorias.map((c) => ({
+                    ...c,
+                    porcentagem: undefined,
+                    detalhe: `${parte(c.valor)}% do que entrou`,
+                  }))}
+                  moeda={moeda}
+                />
+              </>
+            ),
+            ver: soSaidas(p),
+          };
+        });
+      },
+    },
+    {
       texto: "Quanto entra por mês, em média?",
       responder: (ctx) => mediaDosMeses(ctx, 12, "entrada"),
     },
@@ -300,25 +404,6 @@ export const ENTRADAS: GrupoPerguntas = {
       },
     },
     {
-      texto: "Quanto posso gastar por dia até o fim do mês?",
-      responder: ({ conta, moeda }) =>
-        comMovimentacoes(
-          conta.idConta,
-          soPendentes(ateOFim(dayjs().endOf("month"))),
-          (movs) => {
-            const { saldoPrevisto } = resumoPendentes(movs, conta.saldoAtual);
-            const { dias, valor } = gastoPorDia(saldoPrevisto);
-            const fecha = `Contando as pendentes até o fim do mês, a conta deve fechar com ${moeda(saldoPrevisto)}.`;
-            return {
-              texto:
-                saldoPrevisto <= 0
-                  ? `${fecha} O ideal é não gastar mais neste mês.`
-                  : `${fecha} Dá para gastar ${moeda(valor)} por dia nos ${plural(dias, "dia")} que faltam (hoje incluído) sem ficar no negativo.`,
-            };
-          },
-        ),
-    },
-    {
       texto: "Se eu guardar o que sobra, quanto terei em 1 ano?",
       responder: ({ conta, moeda }) => {
         const p = mesesAnteriores(12);
@@ -345,7 +430,48 @@ export const ENTRADAS: GrupoPerguntas = {
     },
     {
       texto: "Quanto eu já guardei?",
-      responder: quantoGuardei,
+      responder: (ctx) => quantoGuardei(ctx),
+    },
+    {
+      texto: "Quanto eu guardo por mês, em média?",
+      responder: (ctx) => quantoGuardei(ctx, true),
+    },
+    {
+      texto: "Quanto tempo meu saldo dura sem entradas?",
+      responder: ({ conta, moeda }) =>
+        comMovimentacoes(
+          conta.idConta,
+          soSaidas(mesesAnteriores(3)),
+          (movs) => {
+            const { media } = mediaMensal(movs, 3);
+            const d = duracaoSaldo(conta.saldoAtual, media);
+            if (conta.saldoAtual <= 0)
+              return {
+                texto: `O saldo atual é ${moeda(conta.saldoAtual)}: não há saldo para durar.`,
+              };
+            if (!d)
+              return {
+                texto: "Não houve gastos nos últimos 3 meses para calcular.",
+              };
+            return {
+              texto: (
+                <>
+                  Com o saldo de {moeda(conta.saldoAtual)} e gastando{" "}
+                  {moeda(media)} por mês (média dos últimos 3 meses), sem
+                  nenhuma entrada, o dinheiro dura cerca de{" "}
+                  <b>
+                    {d.meses >= 1
+                      ? d.meses === 1
+                        ? "1 mês"
+                        : `${d.meses} meses`
+                      : plural(d.dias, "dia")}
+                  </b>
+                  . As pendentes não entram nesta conta.
+                </>
+              ),
+            };
+          },
+        ),
     },
   ],
 };

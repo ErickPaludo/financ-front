@@ -253,3 +253,83 @@ export function somaDasContas(
     aPagar: somar("saidaPendente"),
   };
 }
+
+// saídas de cada mês do período (meses sem gasto = 0), o maior e o menor
+export function gastoPorMes(movs: Mov[], p: Periodo) {
+  const meses = agruparPorPeriodo(movs, p.inicio, p.fim, "mes").map((m) => ({
+    rotulo: m.rotulo,
+    valor: emCentavos(m.saidas),
+  }));
+  const ordenados = [...meses].sort((a, b) => b.valor - a.valor);
+  return { meses, maior: ordenados[0], menor: ordenados[ordenados.length - 1] };
+}
+
+const DIAS_DA_SEMANA = [
+  "Domingo",
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+];
+
+// saídas somadas por dia da semana, de domingo a sábado
+export function gastoPorDiaDaSemana(movs: Mov[]) {
+  const somas = DIAS_DA_SEMANA.map(() => 0);
+  for (const m of movs) if (m.tipo === 1) somas[dataDe(m).day()] += m.valor;
+  return DIAS_DA_SEMANA.map((nome, i) => ({
+    nome,
+    valor: emCentavos(somas[i]),
+  }));
+}
+
+// quanto o saldo dura gastando `mediaMensal` por mês, sem entradas (mês de 30 dias); null = não acaba ou já acabou
+export function duracaoSaldo(saldo: number, mediaMensal: number) {
+  if (saldo <= 0 || mediaMensal <= 0) return null;
+  const meses = saldo / mediaMensal;
+  return { meses: Math.floor(meses), dias: Math.floor(meses * 30) };
+}
+
+// saídas recentes com valor de pelo menos `fator` vezes a média do mesmo título (sem acento e
+// maiúscula) nas `anteriores`, exigindo `minimo` gastos anteriores com o título para ter base
+export function gastosForaDoComum(
+  recentes: Mov[],
+  anteriores: Mov[],
+  fator = 1.5,
+  minimo = 2,
+) {
+  const historico = new Map<string, number[]>();
+  for (const m of anteriores.filter((m) => m.tipo === 1)) {
+    const chave = normalizarNome(m.titulo);
+    historico.set(chave, [...(historico.get(chave) ?? []), m.valor]);
+  }
+  return recentes
+    .filter((m) => m.tipo === 1)
+    .flatMap((mov) => {
+      const valores = historico.get(normalizarNome(mov.titulo)) ?? [];
+      if (valores.length < minimo) return [];
+      const media = emCentavos(
+        valores.reduce((s, v) => s + v, 0) / valores.length,
+      );
+      return mov.valor >= media * fator ? [{ mov, media }] : [];
+    })
+    .sort((a, b) => b.mov.valor / b.media - a.mov.valor / a.media);
+}
+
+// saldo no fim de cada mês: o atual menos as concluídas (com sinal) depois do fim dele
+export function saldoNoFimDosMeses(
+  concluidas: Mov[],
+  saldoAtual: number,
+  meses: Dayjs[],
+) {
+  return meses.map((mes) => {
+    const fim = mes.endOf("month");
+    const depois = concluidas.filter((m) => dataDe(m).isAfter(fim));
+    const { entradas, saidas } = totais(depois);
+    return {
+      rotulo: mes.format("MM/YYYY"),
+      saldo: emCentavos(saldoAtual - entradas + saidas),
+    };
+  });
+}
