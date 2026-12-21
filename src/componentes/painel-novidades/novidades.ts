@@ -8,6 +8,31 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "1.0.4",
+    data: "21/12/2026",
+    grupos: [
+      {
+        titulo: "Novidades",
+        icone: "auto_awesome",
+        itens: [
+          "Assistente Wall (experimental; ligue em Opções de usuário › Experimental › Funções experimentais): agora também no Dashboard, com novo ícone de cofrinho, botão de maximizar (no computador) e de nova conversa.",
+          "Assistente Wall: novas perguntas \"Como foi o mês?\", \"Quanto entrou no mês?\" e \"Quanto eu já guardei?\" (escolha pela categoria ou digite o nome que você usa no lançamento).",
+          "Assistente Wall: atalhos para as perguntas mais usadas e painel de perguntas com uma aba por assunto.",
+          "Assistente Wall: quando ele pergunta a categoria, dá para digitar o nome; enquanto você digita, ficam só as parecidas, e ele avisa quando nenhuma combina.",
+          "Assistente Wall: valores por categoria em gráfico de barras, entradas em verde, saídas em vermelho e sobra em amarelo, e o link \"Ver transações\" para abrir as transações filtradas.",
+        ],
+      },
+      {
+        titulo: "Mudanças",
+        icone: "sync_alt",
+        itens: [
+          "Menu lateral recolhido: o nome de cada opção aparece abaixo do ícone.",
+          "Assistente Wall: perguntas e opções em branco no modo escuro e em preto no claro, mais fáceis de ler.",
+        ],
+      },
+    ],
+  },
+  {
     versao: "1.0.3",
     data: "20/12/2026",
     grupos: [

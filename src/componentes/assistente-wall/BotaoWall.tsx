@@ -63,7 +63,7 @@ const BotaoWall: React.FC<{ conta?: ContaBancaria }> = ({ conta }) => {
           }
           sx={{ ...estiloBotaoSecundario, width: 44 }}
         >
-          <Icon>smart_toy</Icon>
+          <Icon>savings</Icon>
         </IconButton>
       </Tooltip>
       <Menu

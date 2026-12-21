@@ -2,8 +2,6 @@ import { useContext, useEffect, useState } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import {
   AppBar,
-  Avatar,
-  Badge,
   Box,
   ButtonBase,
   Collapse,
@@ -12,16 +10,10 @@ import {
   Icon,
   IconButton,
   List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
   Toolbar,
   Tooltip,
   Typography,
   useMediaQuery,
-  useTheme,
 } from "@mui/material";
 import { CONSULTA_CELULAR } from "../../estilos";
 import { AuthContext } from "../../contexts/AuthContext";
@@ -44,28 +36,23 @@ import PainelConvites from "../painel-convites/PainelConvites";
 import PainelNovidades from "../painel-novidades/PainelNovidades";
 import SimuladorJuros from "../painel-juros/SimuladorJuros";
 import PainelLateral from "../painel-lateral/PainelLateral";
-import { iniciais } from "../../utils/formatacao";
 import { useUltimaConta } from "../../hooks/useUltimaConta";
 import { useCalculadora } from "../../hooks/useCalculadora";
 import { useAssistenteWall } from "../../hooks/useAssistenteWall";
 import { useExperimentais } from "../../hooks/useExperimentais";
-import { CoresClaro, CoresEscuro, coresDaBarra } from "../../cores";
 import type { ModoCor } from "../../tema";
-import logoAzul from "../../assets/pldprojects-logo-azul.svg";
+import { useCoresBarra } from "../../hooks/useCoresBarra";
+import ItemBarra, { type OpcoesItemBarra } from "./item-barra/ItemBarra";
+import LogoBarra from "./logo-barra/LogoBarra";
+import CartaoUsuario from "./cartao-usuario/CartaoUsuario";
+import { COR_SOBRE_GRADIENTE, TAMANHO_AVATAR } from "./constantesBarra";
 import { ehTelaDaConta } from "../../utils/rotas";
-import logoBranca from "../../assets/pldprojects-logo-azul-clara.svg";
 import { lerSalvo, salvar } from "../../utils/armazenamento";
 
 const LARGURA = 260;
-const LARGURA_RECOLHIDA = 68;
-const ALTURA_ITEM = 34; // itens do menu
-const ALTURA_SUBITEM = 30; // subtópicos da conta atual
-const TAMANHO_AVATAR = 40; // logo e avatar do usuário
+// recolhida, o nome fica abaixo do ícone (pedido do usuário): 76px para caber "Calculadora"
+const LARGURA_RECOLHIDA = 76;
 const ALTURA_TOPO_MOBILE = 60; // .pagina-central desconta essa altura no celular
-
-// Iguais nos dois modos: texto sobre o azul primário e "Deslogar" (no menu, fora da barra).
-const COR_SOBRE_GRADIENTE = "#fff";
-const COR_PERIGO = "#ff4b4b";
 
 type Item = {
   rota: string;
@@ -108,16 +95,6 @@ const PAINEIS: Record<Painel, ConfigPainel> = {
 // tela da conta selecionada: só nela a conta e suas opções aparecem no Menu
 const FECHAR_SUBTOPICOS_MS = 3000;
 
-type OpcoesBotao = {
-  selecionado?: boolean;
-  cor?: string; // ex.: vermelho do "Sair"
-  subitem?: boolean; // recuado, abaixo da conta atual
-  // vira link de verdade: o botão direito mostra "Abrir em nova guia" e Ctrl/meio-clique abrem outra aba
-  rota?: string;
-  destaque?: boolean; // ponto no ícone (ex.: novidades não vistas)
-  contagem?: number; // número no ícone (ex.: convites pendentes); 0 não aparece
-};
-
 // versão do app cujas novidades o usuário já abriu
 const CHAVE_VERSAO_VISTA = "versaoVista";
 
@@ -136,12 +113,10 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
   onDeslogar,
 }) => {
   const { user } = useContext(AuthContext);
-  const cores = useTheme().palette.mode === "dark" ? CoresEscuro : CoresClaro;
   const { pathname: rotaAtual, search: filtrosUrl } = useLocation();
   // no modo claro a barra é branca em todas as telas; só mudam as cores
-  const barra = coresDaBarra(cores === CoresClaro);
+  const barra = useCoresBarra();
 
-  const nomeUsuario = user?.nomeCompleto || "Usuário";
   const { conta, setConta, versaoContas, contasAlteradas } =
     useContext(ContaContext);
   const ehCelular = useMediaQuery(CONSULTA_CELULAR);
@@ -191,10 +166,6 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
     setPainel((atual) => (atual === qual ? null : qual));
     setMobileAberto(false);
   };
-  // elemento onde o menu do usuário abre (o próprio cartão); null = fechado
-  const [ancoraMenuUsuario, setAncoraMenuUsuario] =
-    useState<HTMLElement | null>(null);
-
   // contas ativas do usuário (inativas não abrem, igual ao card da tela inicial)
   const [contasAtivas, setContasAtivas] = useState<ContaBancaria[]>([]);
   const favoritas = contasAtivas.filter((c) => c.contaFavorita);
@@ -285,67 +256,16 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
     texto: string,
     icone: string,
     onClick: () => void,
-    {
-      selecionado = false,
-      cor,
-      subitem = false,
-      rota,
-      destaque = false,
-      contagem = 0,
-    }: OpcoesBotao = {},
+    opcoes: OpcoesItemBarra = {},
   ) => (
-    <Tooltip key={texto} title={compacta ? texto : ""} placement="right">
-      <ListItemButton
-        {...(rota && { component: RouterLink, to: rota })}
-        selected={selecionado}
-        onClick={onClick}
-        sx={{
-          borderRadius: 1,
-          mb: 0.25,
-          height: subitem ? ALTURA_SUBITEM : ALTURA_ITEM,
-          // recuo dos subitens da conta (na barra recolhida ficam só os ícones)
-          pl: subitem && !compacta ? 4 : undefined,
-          flexGrow: 0, // o padrão do MUI (1) esticava os itens dentro da List em coluna
-          py: 0,
-          justifyContent: compacta ? "center" : "flex-start",
-          color: cor ?? barra.item,
-          "&:hover": {
-            bgcolor: barra.itemHover,
-            color: cor ?? barra.itemHoverTexto,
-          },
-          "&.Mui-selected, &.Mui-selected:hover": {
-            background: barra.itemAtivo,
-            color: COR_SOBRE_GRADIENTE,
-          },
-        }}
-      >
-        <ListItemIcon
-          sx={{ minWidth: 0, mr: compacta ? 0 : 1.5, color: "inherit" }}
-        >
-          <Badge
-            variant={contagem ? "standard" : "dot"}
-            badgeContent={contagem}
-            max={99}
-            color="error"
-            invisible={!destaque && !contagem}
-          >
-            <Icon sx={{ fontSize: subitem ? 18 : undefined }}>{icone}</Icon>
-          </Badge>
-        </ListItemIcon>
-        {!compacta && (
-          <ListItemText
-            primary={texto}
-            sx={{ my: 0 }}
-            slotProps={{
-              primary: {
-                noWrap: true,
-                sx: { fontSize: subitem ? 12.5 : 13, fontWeight: 500 },
-              },
-            }}
-          />
-        )}
-      </ListItemButton>
-    </Tooltip>
+    <ItemBarra
+      key={texto}
+      texto={texto}
+      icone={icone}
+      onClick={onClick}
+      compacta={compacta}
+      {...opcoes}
+    />
   );
 
   const item = (
@@ -358,23 +278,6 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
       subitem,
       rota: manterFiltros ? rota + filtrosUrl : rota,
     });
-
-  // Só o SVG, sem quadro: azul-escuro na barra branca, branco na barra escura.
-  const logo = (tamanho: number) => (
-    <Box
-      component="img"
-      src={modo === "claro" ? logoAzul : logoBranca}
-      alt="" // decorativa: o nome Financ Hub está ao lado
-      sx={{
-        width: tamanho,
-        height: tamanho,
-        flexShrink: 0,
-        objectFit: "contain",
-        // o desenho pesa embaixo (centro de massa ~14% abaixo do centro do SVG): sobe para parecer centralizado
-        transform: "translateY(-10%)",
-      }}
-    />
-  );
 
   const conteudo = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -393,7 +296,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           textAlign: "left",
         }}
       >
-        {logo(TAMANHO_AVATAR)}
+        <LogoBarra modo={modo} tamanho={TAMANHO_AVATAR} />
         {!compacta && (
           <Box sx={{ overflow: "hidden" }}>
             <Typography
@@ -503,7 +406,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
                 {experimentais &&
                   botao(
                     "Assistente Wall",
-                    "smart_toy",
+                    "savings",
                     () => {
                       abrirWall(contaAberta);
                       setMobileAberto(false);
@@ -608,141 +511,14 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           )}
         </Box>
       </List>
-      {/* Rodapé: cartão do usuário; ao clicar abre as opções do usuário */}
-      <Box
-        sx={{
-          p: 1,
-          bgcolor: barra.rodape,
-          borderTop: `1px solid ${barra.divisoria}`,
-        }}
-      >
-        <Tooltip
-          title={
-            compacta
-              ? `${nomeUsuario}${user?.email ? ` · ${user.email}` : ""}`
-              : ""
-          }
-          placement="right"
-        >
-          <ListItemButton
-            onClick={(e) => setAncoraMenuUsuario(e.currentTarget)}
-            aria-haspopup="menu"
-            aria-expanded={Boolean(ancoraMenuUsuario)}
-            aria-controls={ancoraMenuUsuario ? "menu-usuario" : undefined}
-            aria-label="Opções do usuário"
-            sx={{
-              p: compacta ? 1 : 1.25,
-              gap: 1.25,
-              justifyContent: compacta ? "center" : "flex-start",
-              // direto na barra: sem fundo próprio, só o realce ao passar o mouse
-              borderRadius: 1,
-              "&:hover": { bgcolor: barra.itemHover },
-            }}
-          >
-            <Avatar
-              sx={{
-                bgcolor: cores.primaria.principal,
-                color: COR_SOBRE_GRADIENTE,
-                fontSize: 14,
-                fontWeight: 700,
-                width: TAMANHO_AVATAR,
-                height: TAMANHO_AVATAR,
-              }}
-            >
-              {iniciais(nomeUsuario)}
-            </Avatar>
-            {!compacta && (
-              <>
-                <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography
-                    noWrap
-                    title={nomeUsuario}
-                    sx={{
-                      fontSize: 14,
-                      fontWeight: 700,
-                      color: barra.titulo,
-                      lineHeight: 1.3,
-                    }}
-                  >
-                    {nomeUsuario}
-                  </Typography>
-                  {user?.email && (
-                    <Typography
-                      noWrap
-                      title={user.email}
-                      sx={{
-                        fontSize: 12,
-                        color: barra.apoio,
-                        lineHeight: 1.3,
-                      }}
-                    >
-                      {user.email}
-                    </Typography>
-                  )}
-                </Box>
-                <Icon sx={{ color: barra.apoio }}>unfold_more</Icon>
-              </>
-            )}
-          </ListItemButton>
-        </Tooltip>
-
-        <Menu
-          id="menu-usuario"
-          anchorEl={ancoraMenuUsuario}
-          open={Boolean(ancoraMenuUsuario)}
-          onClose={() => setAncoraMenuUsuario(null)}
-          anchorOrigin={{
-            vertical: "top",
-            horizontal: compacta ? "right" : "center",
-          }}
-          transformOrigin={{
-            vertical: "bottom",
-            horizontal: compacta ? "left" : "center",
-          }}
-          slotProps={{ paper: { sx: { minWidth: 220, mb: 1 } } }}
-        >
-          <MenuItem
-            selected={painel === "usuario"}
-            onClick={() => {
-              setAncoraMenuUsuario(null);
-              alternarPainel("usuario");
-            }}
-          >
-            <ListItemIcon>
-              <Icon fontSize="small">manage_accounts</Icon>
-            </ListItemIcon>
-            <ListItemText>Opções de usuário</ListItemText>
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setAncoraMenuUsuario(null);
-              onAlternarModo();
-            }}
-          >
-            <ListItemIcon>
-              <Icon fontSize="small">
-                {modo === "escuro" ? "light_mode" : "dark_mode"}
-              </Icon>
-            </ListItemIcon>
-            <ListItemText>
-              {modo === "escuro" ? "Modo claro" : "Modo escuro"}
-            </ListItemText>
-          </MenuItem>
-          <Divider />
-          <MenuItem
-            onClick={() => {
-              setAncoraMenuUsuario(null);
-              onDeslogar();
-            }}
-            sx={{ color: COR_PERIGO }}
-          >
-            <ListItemIcon sx={{ color: "inherit" }}>
-              <Icon fontSize="small">logout</Icon>
-            </ListItemIcon>
-            <ListItemText>Deslogar</ListItemText>
-          </MenuItem>
-        </Menu>
-      </Box>
+      <CartaoUsuario
+        compacta={compacta}
+        modo={modo}
+        opcoesAbertas={painel === "usuario"}
+        aoAbrirOpcoes={() => alternarPainel("usuario")}
+        aoAlternarModo={onAlternarModo}
+        aoDeslogar={onDeslogar}
+      />
 
       {confirmarSaida && (
         <MsgBox
@@ -814,7 +590,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
           <Toolbar
             sx={{ minHeight: `${ALTURA_TOPO_MOBILE}px !important`, gap: 1.25 }}
           >
-            {logo(28)}
+            <LogoBarra modo={modo} tamanho={28} />
             <Typography
               component={RouterLink}
               to="/"
@@ -904,7 +680,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
             border: `1px solid ${barra.divisoria}`,
             color: barra.item,
             "&:hover": {
-              bgcolor: cores.primaria.principal,
+              bgcolor: "primary.main",
               color: COR_SOBRE_GRADIENTE,
             },
           }}

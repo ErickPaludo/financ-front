@@ -46,6 +46,7 @@ import {
 } from "../../models/movimentacoes/GetMovimentacoes";
 import TituloPagina from "../../componentes/titulo-pagina/TituloPagina";
 import BotaoOcultarValores from "../../componentes/botao-ocultar-valores/BotaoOcultarValores";
+import BotaoWall from "../../componentes/assistente-wall/BotaoWall";
 import { useBuscaApi } from "../../hooks/useBuscaApi";
 import { useCategorias } from "../../hooks/useCategorias";
 import { useValoresOcultos } from "../../hooks/useValoresOcultos";
@@ -1132,6 +1133,7 @@ const Dashboard: React.FC = () => {
         <Stack direction="row" sx={{ gap: 1 }}>
           {botaoRecarregar}
           <BotaoOcultarValores ocultos={ocultos} onAlternar={alternarOcultos} />
+          <BotaoWall conta={contaAtual} />
         </Stack>
       </Stack>
 

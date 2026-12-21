@@ -53,11 +53,12 @@ export const totais = (movs: Mov[]) => {
 };
 
 // mesma conta das roscas do Dashboard: valor inteiro em cada categoria, % sobre o total real das saídas
-export function gastosPorCategoria(movs: Mov[]) {
-  const total = soma(movs, 1);
+// `tipo`: 1 saídas (padrão), 0 entradas ("Quanto entrou no mês?")
+export function gastosPorCategoria(movs: Mov[], tipo = 1) {
+  const total = soma(movs, tipo);
   return {
     total,
-    categorias: agruparPorCategoria(movs, 1, SEM_CATEGORIA).map((f) => ({
+    categorias: agruparPorCategoria(movs, tipo, SEM_CATEGORIA).map((f) => ({
       id: f.id,
       nome: f.label,
       cor: f.color,
@@ -110,8 +111,11 @@ export function variacaoCategorias(
     .map((id) => {
       const valor = atual.get(id)?.value ?? 0;
       const media = (antes.get(id)?.value ?? 0) / meses;
+      const fatia = (atual.get(id) ?? antes.get(id))!;
       return {
-        nome: (atual.get(id) ?? antes.get(id))!.label,
+        id,
+        nome: fatia.label,
+        cor: fatia.color,
         atual: emCentavos(valor),
         media: emCentavos(media),
         diferenca: emCentavos(valor - media),
@@ -161,6 +165,21 @@ export function sobraPorMes(movs: Mov[], p: Periodo) {
 export function gastoPorDia(saldoFimDoMes: number, hoje: Dayjs = dayjs()) {
   const dias = hoje.daysInMonth() - hoje.date() + 1;
   return { dias, valor: emCentavos(Math.max(0, saldoFimDoMes) / dias) };
+}
+
+// total, quantidade e primeira data das saídas; com `titulo`, só as que o contêm (sem acento e maiúscula), como a busca da tela
+export function totalGuardado(movs: Mov[], titulo?: string) {
+  const saidas = movs.filter(
+    (m) =>
+      m.tipo === 1 &&
+      (titulo === undefined ||
+        normalizarNome(m.titulo).includes(normalizarNome(titulo))),
+  );
+  return {
+    total: soma(saidas, 1),
+    quantidade: saidas.length,
+    desde: saidas.length ? dataDe([...saidas].sort(porData)[0]) : null,
+  };
 }
 
 // saídas com o mesmo título (sem acento, maiúscula e espaços) em pelo menos `minimo` meses diferentes

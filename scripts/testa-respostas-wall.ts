@@ -16,6 +16,7 @@ import {
   sobraPorMes,
   somaDasContas,
   totais,
+  totalGuardado,
   variacaoCategorias,
   type Mov,
 } from "../src/componentes/assistente-wall/respostasWall.ts";
@@ -197,5 +198,20 @@ assert.deepEqual(
     aPagar: 0.2,
   },
 );
+
+// guardado: só saídas; título contém o texto, sem acento e maiúscula; desde = a mais antiga
+const guardado = [
+  mov(1, 100, "2026-03-10T10:00", { titulo: "Poupança" }),
+  mov(1, 50.1, "2026-01-10T10:00", { titulo: "poupanca " }),
+  mov(0, 999, "2026-02-10T10:00", { titulo: "Poupança" }),
+  mov(1, 10, "2026-02-10T10:00", { titulo: "Mercado" }),
+];
+const gp = totalGuardado(guardado, "POUPANÇA");
+assert.equal(totalGuardado(guardado, "oupan").total, 150.1);
+assert.equal(gp.total, 150.1);
+assert.equal(gp.quantidade, 2);
+assert.equal(gp.desde?.format("YYYY-MM-DD"), "2026-01-10");
+assert.equal(totalGuardado(guardado).total, 160.1);
+assert.equal(totalGuardado([], "x").desde, null);
 
 console.log("respostasWall ok");
