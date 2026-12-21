@@ -31,6 +31,7 @@ export function useSaldosNoPeriodo(
   filtros: FiltrosMovimentacao,
   ativo: boolean,
   ignoradas: number[],
+  inteiras: number[], // ignoradas que escondem a movimentação toda
   agrupamento: Agrupamento,
   recargas = 0, // muda no botão Recarregar: busca o histórico de novo
 ) {
@@ -75,10 +76,10 @@ export function useSaldosNoPeriodo(
         ? saldosSemEscondidas(
             fins,
             saldosAcumulados(fins, atual.movimentacoes),
-            escondidasPor(atual.movimentacoes, ignoradas),
+            escondidasPor(atual.movimentacoes, ignoradas, inteiras),
           )
         : null,
-    [atual, fins, ignoradas],
+    [atual, fins, ignoradas, inteiras],
   );
 
   if (!ativo) return { saldos: null, carregando: false, erro: null };

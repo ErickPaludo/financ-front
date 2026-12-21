@@ -95,6 +95,23 @@ assert.deepEqual(
   ],
 );
 assert.equal(semCategoriasIgnoradas([comCats(1, 2)], []).length, 1); // nada ignorado: tudo igual
+// ignorada "inteira": a movimentação com ela sai toda, mesmo com outra categoria
+assert.deepEqual(
+  semCategoriasIgnoradas(
+    [comCats(1, 1, 2), comCats(2, 1), comCats(3)],
+    [2],
+    [2],
+  ).map((m) => m.id),
+  [2, 3],
+);
+// marcada como inteira mas não ignorada: não vale
+assert.equal(semCategoriasIgnoradas([comCats(1, 1, 2)], [1], [2]).length, 1);
+assert.equal(semCategoriasIgnoradas([comCats(1, 1, 2)], [3], [2]).length, 1);
+assert.deepEqual(
+  escondidasPor([comCats(1, 1, 2), comCats(2, 1)], [2], [2]).map((m) => m.id),
+  [1],
+);
+assert.equal(escondidasPor([comCats(1, 1, 2)], [2]).length, 0);
 
 // agrupamento escolhido: dias num período longo (com o ano, para não juntar o mesmo dia de anos
 // diferentes) e meses num período curto

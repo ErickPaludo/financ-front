@@ -6,6 +6,7 @@ import {
   Chip,
   Icon,
   Stack,
+  alpha,
   Typography,
   type SxProps,
   type Theme,
@@ -65,7 +66,11 @@ const BalaoWall: React.FC<{
         m.de === "wall"
           ? {
               alignSelf: "flex-start",
-              bgcolor: "action.selected",
+              // no escuro, mais escuro que o fundo do chat (pedido do usuário)
+              bgcolor: (t) =>
+                t.palette.mode === "dark"
+                  ? alpha(t.palette.common.black, 0.3)
+                  : t.palette.action.selected,
               borderBottomLeftRadius: 4,
             }
           : {

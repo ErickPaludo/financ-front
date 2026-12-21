@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import dayjs from "dayjs";
 import {
   atrasadas,
+  combinaBusca,
   duracaoSaldo,
   gastoPorDia,
   gastoPorDiaDaSemana,
@@ -14,6 +15,7 @@ import {
   mediaMensal,
   mesesAnteriores,
   possiveisDuplicadas,
+  previsaoDosMeses,
   proximosVencimentos,
   resumoPendentes,
   ritmoDoMes,
@@ -274,10 +276,7 @@ assert.equal(fora[0].media, 100);
 
 // saldo no fim dos meses: atual menos as concluídas depois de cada mês
 const sm = saldoNoFimDosMeses(
-  [
-    mov(0, 100, "2026-11-10T10:00"),
-    mov(1, 30, "2026-12-10T10:00"),
-  ],
+  [mov(0, 100, "2026-11-10T10:00"), mov(1, 30, "2026-12-10T10:00")],
   1000,
   [dayjs("2026-10-15"), dayjs("2026-11-15"), dayjs("2026-12-15")],
 );
@@ -286,5 +285,35 @@ assert.deepEqual(
   [930, 1030, 1000],
 );
 assert.equal(sm[0].rotulo, "10/2026");
+
+// previsão: o lançado de cada mês e o saldo no fim, com as pendentes até lá (atrasadas incluídas)
+const pendFuturo = [
+  mov(1, 50, "2026-11-20T10:00"), // atrasada
+  mov(1, 60, "2027-01-05T10:00"),
+  mov(0, 200, "2027-02-05T10:00"),
+];
+const prev = previsaoDosMeses(
+  pendFuturo.slice(1),
+  pendFuturo,
+  [dayjs("2027-01-01"), dayjs("2027-02-01")],
+  500,
+);
+assert.deepEqual(
+  prev.map(({ entradas, saidas, sobra, saldo }) => ({
+    entradas,
+    saidas,
+    sobra,
+    saldo,
+  })),
+  [
+    { entradas: 0, saidas: 60, sobra: -60, saldo: 390 },
+    { entradas: 200, saidas: 0, sobra: 200, saldo: 590 },
+  ],
+);
+
+// pesquisa de perguntas: todas as palavras, em qualquer ordem, sem acento nem maiúscula
+assert.equal(combinaBusca("Quanto gastei no mês passado?", "MES gastei"), true);
+assert.equal(combinaBusca("Quanto gastei no mês passado?", "gastei ano"), false);
+assert.equal(combinaBusca("Qualquer pergunta", "  "), true);
 
 console.log("respostasWall ok");

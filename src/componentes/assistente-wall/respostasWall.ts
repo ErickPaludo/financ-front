@@ -13,6 +13,12 @@ import {
   normalizarNome,
 } from "../../utils/formatacao.ts";
 
+// pesquisa de perguntas: todas as palavras, em qualquer ordem, sem acento nem maiúscula
+export const combinaBusca = (texto: string, busca: string) =>
+  normalizarNome(busca)
+    .split(/\s+/)
+    .every((palavra) => normalizarNome(texto).includes(palavra));
+
 export type Mov = Pick<
   Movimentacao,
   | "id"
@@ -330,6 +336,26 @@ export function saldoNoFimDosMeses(
     return {
       rotulo: mes.format("MM/YYYY"),
       saldo: emCentavos(saldoAtual - entradas + saidas),
+    };
+  });
+}
+
+// Futuro do Wall: entradas, saídas e sobra lançadas em cada mês (pendentes, agendadas e, nos meses
+// que já começaram, as concluídas) e o saldo no fim dele: o atual mais as pendentes até lá
+// (`pendentes`, atrasadas incluídas).
+export function previsaoDosMeses(
+  doPeriodo: Mov[],
+  pendentes: Mov[],
+  meses: Dayjs[],
+  saldoAtual: number,
+) {
+  return meses.map((mes) => {
+    const fim = mes.endOf("month");
+    const ate = totais(pendentes.filter((m) => !dataDe(m).isAfter(fim)));
+    return {
+      mes,
+      ...totais(doPeriodo.filter((m) => dataDe(m).isSame(mes, "month"))),
+      saldo: emCentavos(saldoAtual + ate.entradas - ate.saidas),
     };
   });
 }

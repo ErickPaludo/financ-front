@@ -2,19 +2,21 @@ import React, { useState } from "react";
 import {
   Box,
   CircularProgress,
-  Icon,
-  IconButton,
   ListItemIcon,
   ListItemText,
   ListSubheader,
   Menu,
   MenuItem,
+  Stack,
   Tooltip,
+  Typography,
+  IconButton,
 } from "@mui/material";
 
 import type { ContaBancaria } from "../../models/contas-usuarios/GetContasBancarias";
 import { buscarContas } from "../../services/contas/contaUsuarioService";
 import { estiloBotaoSecundario } from "../../estilos";
+import IconeWall from "./IconeWall";
 import { useExperimentais } from "../../hooks/useExperimentais";
 import { MAXIMO_CHATS, useAssistenteWall } from "../../hooks/useAssistenteWall";
 
@@ -50,22 +52,39 @@ const BotaoWall: React.FC<{ conta?: ContaBancaria }> = ({ conta }) => {
 
   return (
     <>
-      <Tooltip title="Assistente Wall">
-        <IconButton
-          aria-label={
-            conta
-              ? "Abrir assistente Wall desta conta"
-              : "Abrir assistente Wall"
-          }
-          aria-haspopup={conta ? undefined : "menu"}
-          onClick={(e) =>
-            conta ? abrirWall(conta) : perguntarConta(e.currentTarget)
-          }
-          sx={{ ...estiloBotaoSecundario, width: 44 }}
+      {/* botão do tamanho dos vizinhos com o jacaré e a legenda "Ei Wall!" embaixo (pedido do usuário) */}
+      <Stack sx={{ alignItems: "center", gap: 0.25 }}>
+        <Tooltip title="Assistente Wall">
+          <IconButton
+            aria-label={
+              conta
+                ? "Abrir assistente Wall desta conta"
+                : "Abrir assistente Wall"
+            }
+            aria-haspopup={conta ? undefined : "menu"}
+            onClick={(e) =>
+              conta ? abrirWall(conta) : perguntarConta(e.currentTarget)
+            }
+            sx={{ ...estiloBotaoSecundario, width: 44, height: 44 }}
+          >
+            <IconeWall tamanho={28} />
+          </IconButton>
+        </Tooltip>
+        <Typography
+          aria-hidden
+          sx={{
+            fontSize: 9,
+            lineHeight: 1,
+            fontWeight: 600,
+            whiteSpace: "nowrap",
+            // no escuro, a mesma cor do ícone (pedido do usuário)
+            color: (t) =>
+              t.palette.mode === "dark" ? estiloBotaoSecundario.color : undefined,
+          }}
         >
-          <Icon>savings</Icon>
-        </IconButton>
-      </Tooltip>
+          Ei Wall!
+        </Typography>
+      </Stack>
       <Menu
         anchorEl={ancora}
         open={Boolean(ancora)}

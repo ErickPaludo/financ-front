@@ -1,5 +1,19 @@
-import { useState, type ReactNode } from "react";
-import { Box, Button, Chip, Divider, Icon, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { useRef, useState, type ReactNode } from "react";
+import {
+  Box,
+  Button,
+  Chip,
+  Divider,
+  Icon,
+  IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Stack,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 
 import type { Categoria } from "../../../models/categorias/Categoria";
 import Modal from "../../../componentes/modal/Modal";
@@ -8,15 +22,48 @@ import InputSelect from "../../../props/input-select/InputSelect";
 import { estiloBotaoSecundario } from "../../../estilos";
 import { formatarData, periodoDoMes } from "../../../utils/formatacao";
 import FiltroPeriodo from "../filtro-periodo/FiltroPeriodo";
-import { atalhosPeriodo, mesmoPeriodo, moverPeriodo } from "../filtro-periodo/periodo";
-import { OPCOES_STATUS, OPCOES_TIPO, type FiltrosMovimentacao } from "../filtrosUrl";
+import {
+  atalhosPeriodo,
+  mesmoPeriodo,
+  moverPeriodo,
+} from "../filtro-periodo/periodo";
+import {
+  OPCOES_STATUS,
+  OPCOES_TIPO,
+  type FiltrosMovimentacao,
+} from "../filtrosUrl";
 import CampoBusca from "../../../props/campo-texto/CampoBusca";
+import AtalhoCategorias from "./atalho-categorias/AtalhoCategorias";
+import { ESTADOS_CATEGORIA } from "./atalho-categorias/estadosCategoria";
+import LinhaChips from "./linha-chips/LinhaChips";
 
 const SEM_CATEGORIA: Categoria = {
   idCategoria: 0,
   nome: "Sem categoria",
   cor: "",
 };
+
+// estados do chip de atalho de uma categoria ignorável (Dashboard)
+const ESTADOS_ATALHO = [
+  {
+    valor: "aparece",
+    icone: "visibility",
+    rotulo: "Mostrar",
+    descricao: "A categoria conta normalmente",
+  },
+  {
+    valor: "ignorada",
+    icone: ESTADOS_CATEGORIA.ignorar.icone,
+    rotulo: ESTADOS_CATEGORIA.ignorar.rotulo,
+    descricao: ESTADOS_CATEGORIA.ignorar.descricao,
+  },
+  {
+    valor: "bloqueada",
+    icone: ESTADOS_CATEGORIA.bloquear.icone,
+    rotulo: ESTADOS_CATEGORIA.bloquear.rotulo,
+    descricao: ESTADOS_CATEGORIA.bloquear.descricao,
+  },
+] as const;
 
 type PropFiltrosConta = {
   categorias: Categoria[];
@@ -32,6 +79,10 @@ type PropFiltrosConta = {
   // o X tira o atalho (pedido do usuário)
   atalhosIgnoradas?: number[];
   setAtalhosIgnoradas?: (ids: number[]) => void;
+  // ignoradas que escondem a transação toda, mesmo com outras categorias; sem o setter a opção
+  // não aparece (só o Dashboard; pedido do usuário)
+  inteiras?: number[];
+  setInteiras?: (ids: number[]) => void;
   rodape?: ReactNode; // fim do painel, depois de um Divider (ex.: "Ver detalhes" e botões da tela)
 };
 
@@ -141,12 +192,23 @@ const FiltrosConta: React.FC<PropFiltrosConta> = ({
   ...locais
 }) => {
   const [aberto, setAberto] = useState(false);
+  const atalhoCategorias = useRef<{ abrir: (ancora: HTMLElement) => void }>(
+    null,
+  );
+  // menu do chip de atalho: escolher o estado da categoria (pedido do usuário: o ciclo de cliques
+  // passava de bloqueada para "aparece" e o cenário salvo perdia a categoria)
+  const [menuAtalho, setMenuAtalho] = useState<{
+    ancora: HTMLElement;
+    id: number;
+  } | null>(null);
   const itensCategoria = [SEM_CATEGORIA, ...categorias];
   const {
     ignoradas = [],
     setIgnoradas,
     atalhosIgnoradas = [],
     setAtalhosIgnoradas,
+    inteiras = [],
+    setInteiras,
   } = locais;
   const comAtalhos = !!setIgnoradas && !!setAtalhosIgnoradas;
   // com atalhos, os chips das ignoradas saem da lista comum e vão para os atalhos
@@ -156,7 +218,8 @@ const FiltrosConta: React.FC<PropFiltrosConta> = ({
     itensCategoria,
     comAtalhos ? { ...locais, ignoradas: [] } : locais,
   );
-  const ativos = aplicados.filter((f) => f.limpar).length +
+  const ativos =
+    aplicados.filter((f) => f.limpar).length +
     (comAtalhos ? ignoradas.length : 0);
   // as ignoradas salvas antes dos atalhos também aparecem
   const atalhos = [...new Set([...atalhosIgnoradas, ...ignoradas])];
@@ -226,47 +289,118 @@ const FiltrosConta: React.FC<PropFiltrosConta> = ({
             </Tooltip>
           ))}
         </Stack>
-        {chips(aplicados)}
-        {comAtalhos &&
-          atalhos.map((id) => {
-            // ignorada = desabilitada: apagada e riscada; sem `disabled` do MUI, que bloquearia o clique
-            const ativo = ignoradas.includes(id);
-            const nome = nomeCategoria(id);
+        <AtalhoCategorias
+          ref={atalhoCategorias}
+          itens={itensCategoria}
+          selecao={{
+            categorias: filtros.categorias,
+            ignoradas,
+            inteiras,
+          }}
+          setCategorias={(categorias) => alterarFiltros({ categorias })}
+          setIgnoradas={setIgnoradasPainel}
+          setInteiras={locais.setInteiras}
+        />
+        <LinhaChips
+          verTodos={(ancora) => atalhoCategorias.current?.abrir(ancora)}
+        >
+          {chips(aplicados)}
+          {comAtalhos &&
+            atalhos.map((id) => {
+              // ignorada = desabilitada: apagada e riscada; sem `disabled` do MUI, que bloquearia o clique.
+              // O clique abre o menu dos estados: olho = aparece, olho riscado = só a categoria some,
+              // bloqueado = some a transação inteira (pedido do usuário)
+              const ativo = ignoradas.includes(id);
+              const inteira = ativo && inteiras.includes(id);
+              const nome = nomeCategoria(id);
+              return (
+                <Chip
+                  key={`atalho-ignorada-${id}`}
+                  label={nome}
+                  title={`${nome}: ${
+                    inteira
+                      ? "bloqueada, nenhuma transação com ela aparece, mesmo com outras categorias"
+                      : ativo
+                        ? "oculta, a transação aparece só nas outras categorias dela"
+                        : "aparece"
+                  }. Clique para mudar.`}
+                  aria-label={`${nome}${inteira ? " (bloqueada)" : ativo ? " (oculta)" : ""}`}
+                  size="small"
+                  icon={
+                    <Icon>
+                      {inteira
+                        ? "block"
+                        : ativo
+                          ? "visibility_off"
+                          : "visibility"}
+                    </Icon>
+                  }
+                  aria-haspopup="menu"
+                  onClick={(e) =>
+                    setMenuAtalho({ ancora: e.currentTarget, id })
+                  }
+                  onDelete={() => {
+                    if (ativo) setIgnoradas(ignoradas.filter((i) => i !== id));
+                    setAtalhosIgnoradas(atalhos.filter((i) => i !== id));
+                  }}
+                  sx={{
+                    maxWidth: "100%",
+                    ...(ativo && {
+                      opacity: 0.5,
+                      "& .MuiChip-label": { textDecoration: "line-through" },
+                    }),
+                  }}
+                />
+              );
+            })}
+        </LinhaChips>
+      </Stack>
+
+      {menuAtalho && (
+        <Menu
+          open
+          anchorEl={menuAtalho.ancora}
+          onClose={() => setMenuAtalho(null)}
+        >
+          {ESTADOS_ATALHO.filter(
+            (e) => e.valor !== "bloqueada" || setInteiras,
+          ).map((estado) => {
+            const { id } = menuAtalho;
+            const atual = !ignoradas.includes(id)
+              ? "aparece"
+              : inteiras.includes(id)
+                ? "bloqueada"
+                : "ignorada";
             return (
-              <Chip
-                key={`atalho-ignorada-${id}`}
-                label={nome}
-                title={
-                  ativo
-                    ? `${nome}: ignorada. Clique para voltar a considerar.`
-                    : `${nome}: clique para ignorar.`
-                }
-                aria-label={`${nome}${ativo ? " (ignorada)" : ""}`}
-                size="small"
-                icon={<Icon>{ativo ? "visibility_off" : "visibility"}</Icon>}
-                aria-pressed={!ativo}
-                onClick={() =>
-                  setIgnoradas(
-                    ativo
-                      ? ignoradas.filter((i) => i !== id)
-                      : [...ignoradas, id],
-                  )
-                }
-                onDelete={() => {
-                  if (ativo) setIgnoradas(ignoradas.filter((i) => i !== id));
-                  setAtalhosIgnoradas(atalhos.filter((i) => i !== id));
+              <MenuItem
+                key={estado.valor}
+                selected={estado.valor === atual}
+                onClick={() => {
+                  setMenuAtalho(null);
+                  if (estado.valor === atual) return;
+                  const sem = ignoradas.filter((i) => i !== id);
+                  if (estado.valor === "aparece") return setIgnoradas?.(sem);
+                  // a ordem importa: o setIgnoradas do Dashboard também grava as inteiras
+                  if (atual === "aparece") setIgnoradas?.([...ignoradas, id]);
+                  setInteiras?.(
+                    estado.valor === "bloqueada"
+                      ? [...inteiras, id]
+                      : inteiras.filter((i) => i !== id),
+                  );
                 }}
-                sx={{
-                  maxWidth: "100%",
-                  ...(ativo && {
-                    opacity: 0.5,
-                    "& .MuiChip-label": { textDecoration: "line-through" },
-                  }),
-                }}
-              />
+              >
+                <ListItemIcon>
+                  <Icon>{estado.icone}</Icon>
+                </ListItemIcon>
+                <ListItemText
+                  primary={estado.rotulo}
+                  secondary={estado.descricao}
+                />
+              </MenuItem>
             );
           })}
-      </Stack>
+        </Menu>
+      )}
 
       <Modal
         aberto={aberto}
@@ -318,7 +452,14 @@ const PainelFiltros: React.FC<PropPainelFiltros> = ({
   limparAtalhos,
   ...locais
 }) => {
-  const { busca = "", setBusca, ignoradas = [], setIgnoradas } = locais;
+  const {
+    busca = "",
+    setBusca,
+    ignoradas = [],
+    setIgnoradas,
+    inteiras = [],
+    setInteiras,
+  } = locais;
   const [filtros, setFiltros] = useState(filtrosAtuais);
   const alterarFiltros = (mudanca: Partial<FiltrosMovimentacao>) =>
     setFiltros((atual) => ({ ...atual, ...mudanca }));
@@ -407,6 +548,27 @@ const PainelFiltros: React.FC<PropPainelFiltros> = ({
           selecionados={ignoradas}
           setSelecionados={setIgnoradas}
         />
+      )}
+
+      {setInteiras && ignoradas.length > 0 && (
+        <Stack spacing={0.5}>
+          <CheckBoxList<Categoria>
+            rotulo="Ignorar a transação inteira"
+            placeholder="Nenhuma"
+            itens={itensCategoria.filter((c) =>
+              ignoradas.includes(c.idCategoria),
+            )}
+            chaveId="idCategoria"
+            chaveTexto="nome"
+            selecionados={inteiras}
+            setSelecionados={setInteiras}
+          />
+          <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
+            Normalmente, uma transação com uma categoria ignorada e outra
+            continua nos gráficos, só na outra. Marque aqui as ignoradas que
+            devem esconder a transação toda.
+          </Typography>
+        </Stack>
       )}
 
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>

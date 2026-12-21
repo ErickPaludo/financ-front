@@ -1,6 +1,7 @@
 import { CONFERENCIA } from "./perguntas/conferenciaWall";
 import { CONTAS } from "./perguntas/contasWall";
 import { ENTRADAS } from "./perguntas/entradasWall";
+import { FUTURO } from "./perguntas/futuroWall";
 import { GASTOS } from "./perguntas/gastosWall";
 import { PENDENTES } from "./perguntas/pendentesWall";
 import type { GrupoPerguntas } from "./perguntas/baseWall";
@@ -13,6 +14,7 @@ export const GRUPOS: GrupoPerguntas[] = [
   GASTOS,
   ENTRADAS,
   PENDENTES,
+  FUTURO,
   CONFERENCIA,
   CONTAS,
 ];

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { Box, CircularProgress, Paper, Stack, Typography } from "@mui/material";
 
 import { exibirMoeda } from "../../utils/formatacao";
@@ -12,6 +12,8 @@ import BalaoWall, { type Mensagem } from "./balao-wall/BalaoWall";
 import CabecalhoWall from "./cabecalho-wall/CabecalhoWall";
 import PainelPerguntas from "./painel-perguntas/PainelPerguntas";
 import RodapeWall from "./rodape-wall/RodapeWall";
+import { AuthContext } from "../../contexts/AuthContext";
+import { guardarRecente } from "./recentesWall";
 
 const boasVindas = (titulo: string): Mensagem => ({
   de: "wall",
@@ -33,7 +35,9 @@ const JanelaWall: React.FC<{ chat: ChatWall; telaCheia: boolean }> = ({
   const moeda = (valor: number) => exibirMoeda(valor, ocultos);
   const [pensando, setPensando] = useState(false);
   const [verPerguntas, setVerPerguntas] = useState(false);
-  const [aba, setAba] = useState(0);
+  const { user } = useContext(AuthContext);
+  // grupo aberto no painel, pelo título (a aba "Recentes" só existe depois da primeira pergunta)
+  const [aba, setAba] = useState("Recentes");
   // no computador: o chat ocupa a janela (no celular já ocupa); minimizar volta só ao cabeçalho
   const [maximizado, setMaximizado] = useState(false);
   const grande = maximizado && !telaCheia && !minimizado;
@@ -66,8 +70,10 @@ const JanelaWall: React.FC<{ chat: ChatWall; telaCheia: boolean }> = ({
     ]);
   };
 
-  const perguntarPronta = (p: Pergunta) =>
-    perguntar(p.texto, () => p.responder({ conta, moeda }));
+  const perguntarPronta = (p: Pergunta) => {
+    guardarRecente(user?.id, p.texto);
+    return perguntar(p.texto, () => p.responder({ conta, moeda }));
+  };
 
   const recomecar = () => {
     setMensagens([boasVindas(conta.titulo)]);
@@ -177,6 +183,7 @@ const JanelaWall: React.FC<{ chat: ChatWall; telaCheia: boolean }> = ({
 
         {verPerguntas && (
           <PainelPerguntas
+            idUsuario={user?.id}
             aba={aba}
             setAba={setAba}
             pensando={pensando}

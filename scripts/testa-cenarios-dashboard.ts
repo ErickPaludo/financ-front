@@ -18,7 +18,7 @@ const esteMes = {
 };
 
 // período de atalho fica pelo nome e acompanha a data de hoje
-const salvo = cenarioDosFiltros("  Mercado ", esteMes, [3], hoje);
+const salvo = cenarioDosFiltros("  Mercado ", esteMes, [3], [3], hoje);
 assert.deepEqual(salvo.periodo, { atalho: "Este mês" });
 assert.equal(salvo.nome, "Mercado");
 const emDezembro = filtrosDoCenario(salvo, dayjs("2026-12-10T08:00"));
@@ -31,19 +31,33 @@ const livre = {
   inicio: "2026-03-05T00:00",
   fim: "2026-04-10T23:59",
 };
-const fixo = cenarioDosFiltros("Viagem", livre, [], hoje);
+const fixo = cenarioDosFiltros("Viagem", livre, [], [], hoje);
 assert.deepEqual(fixo.periodo, { inicio: livre.inicio, fim: livre.fim });
 assert.deepEqual(filtrosDoCenario(fixo, hoje), livre);
 
 // aplicado: mesmos filtros e ignoradas, categorias em qualquer ordem
 const lista = [salvo, fixo];
 assert.equal(
-  cenarioAplicado(lista, { ...esteMes, categorias: [9, 5] }, [3], hoje)?.nome,
+  cenarioAplicado(lista, { ...esteMes, categorias: [9, 5] }, [3], [3], hoje)?.nome,
   "Mercado",
 );
-assert.equal(cenarioAplicado(lista, esteMes, [], hoje), undefined);
+assert.equal(cenarioAplicado(lista, esteMes, [], [], hoje), undefined);
+// a mesma ignorada sem a opção "inteira" é outro cenário
 assert.equal(
-  cenarioAplicado(lista, { ...esteMes, tipo: "todas" }, [3], hoje),
+  cenarioAplicado(lista, { ...esteMes, categorias: [9, 5] }, [3], [], hoje),
+  undefined,
+);
+// cenário antigo, sem inteiras: vale como nenhuma
+const antigo: Partial<typeof salvo> = { ...salvo };
+delete antigo.inteiras;
+assert.equal(
+  cenarioAplicado([antigo], { ...esteMes, categorias: [9, 5] }, [3], [], hoje)
+    ?.nome,
+  "Mercado",
+);
+assert.deepEqual(lerCenariosDashboard(JSON.stringify([antigo])), [antigo]);
+assert.equal(
+  cenarioAplicado(lista, { ...esteMes, tipo: "todas" }, [3], [3], hoje),
   undefined,
 );
 
@@ -58,6 +72,7 @@ const invalidos = [
   { ...salvo, categorias: ["5"] },
   { ...salvo, tipo: "outro" },
   { ...salvo, ignoradas: undefined },
+  { ...salvo, inteiras: ["3"] },
 ];
 assert.deepEqual(lerCenariosDashboard(JSON.stringify([...invalidos, fixo])), [
   fixo,

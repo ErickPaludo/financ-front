@@ -20,6 +20,7 @@ export type CenarioDashboard = {
   status: FiltrosMovimentacao["status"];
   tipo: FiltrosMovimentacao["tipo"];
   ignoradas: number[];
+  inteiras?: number[]; // ignoradas que escondem a movimentação toda (cenários antigos não têm)
 };
 
 export const chaveCenariosDashboard = (idConta: number) =>
@@ -51,6 +52,7 @@ const ehCenario = (c: unknown): c is CenarioDashboard => {
     ehPeriodo(x.periodo) &&
     ehIds(x.categorias) &&
     ehIds(x.ignoradas) &&
+    (x.inteiras === undefined || ehIds(x.inteiras)) &&
     (STATUS as readonly unknown[]).includes(x.status) &&
     (TIPOS as readonly unknown[]).includes(x.tipo)
   );
@@ -64,6 +66,7 @@ export const cenarioDosFiltros = (
   nome: string,
   filtros: FiltrosMovimentacao,
   ignoradas: number[],
+  inteiras: number[] = [],
   hoje = dayjs(),
 ): CenarioDashboard => {
   const atalho = atalhosPeriodo(hoje).find((a) =>
@@ -78,6 +81,7 @@ export const cenarioDosFiltros = (
     status: filtros.status,
     tipo: filtros.tipo,
     ignoradas,
+    inteiras,
   };
 };
 
@@ -108,6 +112,7 @@ export const cenarioAplicado = (
   lista: CenarioDashboard[],
   filtros: FiltrosMovimentacao,
   ignoradas: number[],
+  inteiras: number[] = [],
   hoje = dayjs(),
 ) =>
   lista.find((c) => {
@@ -117,6 +122,7 @@ export const cenarioAplicado = (
       f.status === filtros.status &&
       f.tipo === filtros.tipo &&
       mesmosIds(f.categorias, filtros.categorias) &&
-      mesmosIds(c.ignoradas, ignoradas)
+      mesmosIds(c.ignoradas, ignoradas) &&
+      mesmosIds(c.inteiras ?? [], inteiras)
     );
   });

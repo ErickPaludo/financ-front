@@ -29,6 +29,7 @@ type PropCenariosDashboard = {
   idConta: number; // use também como `key`: trocar de conta relê a lista
   filtros: FiltrosMovimentacao;
   ignoradas: number[];
+  inteiras: number[]; // só as ignoradas que escondem a movimentação toda
   aplicar: (cenario: CenarioDashboard) => void;
 };
 
@@ -38,6 +39,7 @@ const CenariosDashboard: React.FC<PropCenariosDashboard> = ({
   idConta,
   filtros,
   ignoradas,
+  inteiras,
   aplicar,
 }) => {
   const chave = chaveCenariosDashboard(idConta);
@@ -45,7 +47,18 @@ const CenariosDashboard: React.FC<PropCenariosDashboard> = ({
   const [nome, setNome] = useState<string | null>(null); // null = diálogo fechado
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const aplicado = cenarioAplicado(lista, filtros, ignoradas);
+  const aplicado = cenarioAplicado(lista, filtros, ignoradas, inteiras);
+  // último cenário escolhido ou salvo: mexer em qualquer filtro depois dele mostra o botão de salvar
+  // as alterações nele (pedido do usuário). Só em memória: recarregar começa do aplicado
+  const [escolhido, setEscolhido] = useState(
+    () =>
+      cenarioAplicado(lerSalvos(chave), filtros, ignoradas, inteiras)?.nome ??
+      null,
+  );
+  const alterado =
+    !!escolhido &&
+    aplicado?.nome !== escolhido &&
+    lista.some((c) => c.nome === escolhido);
 
   const gravar = (nova: CenarioDashboard[]) => {
     if (!salvarNoNavegador(chave, JSON.stringify(nova))) {
@@ -60,8 +73,17 @@ const CenariosDashboard: React.FC<PropCenariosDashboard> = ({
 
   const salvar = () => {
     if (!nome?.trim()) return;
-    if (gravar(comCenario(lista, cenarioDosFiltros(nome, filtros, ignoradas))))
+    if (
+      gravar(
+        comCenario(
+          lista,
+          cenarioDosFiltros(nome, filtros, ignoradas, inteiras),
+        ),
+      )
+    ) {
       setNome(null);
+      setEscolhido(nome.trim());
+    }
   };
 
   const substitui =
@@ -73,16 +95,42 @@ const CenariosDashboard: React.FC<PropCenariosDashboard> = ({
       {lista.length > 0 && (
         <Box sx={{ minWidth: 200 }}>
           <InputSelect
-            rotulo="Cenário"
+            rotulo={alterado ? "Cenário (alterado)" : "Cenário"}
             placeholder="Escolher cenário"
             opcoes={lista.map((c) => ({ rotulo: c.nome, valor: c.nome }))}
-            valor={aplicado?.nome ?? ""}
+            valor={aplicado?.nome ?? (alterado ? escolhido : "")}
             setValor={(valor) => {
-              const escolhido = lista.find((c) => c.nome === valor);
-              if (escolhido) aplicar(escolhido);
+              const cenario = lista.find((c) => c.nome === valor);
+              if (!cenario) return;
+              setEscolhido(cenario.nome);
+              aplicar(cenario);
             }}
           />
         </Box>
+      )}
+      {alterado && (
+        <Tooltip title={`Salvar alterações em "${escolhido}"`}>
+          <IconButton
+            aria-label={`Salvar alterações em "${escolhido}"`}
+            onClick={() =>
+              gravar(
+                comCenario(
+                  lista,
+                  cenarioDosFiltros(escolhido, filtros, ignoradas, inteiras),
+                ),
+              )
+            }
+            sx={{
+              ...estiloBotaoSecundario,
+              width: 44,
+              bgcolor: "primary.main",
+              color: "primary.contrastText",
+              "&:hover": { bgcolor: "primary.dark" },
+            }}
+          >
+            <Icon>save</Icon>
+          </IconButton>
+        </Tooltip>
       )}
       <Tooltip title="Salvar filtros como cenário">
         <IconButton
@@ -141,7 +189,8 @@ const CenariosDashboard: React.FC<PropCenariosDashboard> = ({
           descricao={`O cenário "${aplicado.nome}" será excluído. Os filtros da tela não mudam.`}
           aoResponder={(sim) => {
             setConfirmarExclusao(false);
-            if (sim) gravar(semCenario(lista, aplicado.nome));
+            if (sim && gravar(semCenario(lista, aplicado.nome)))
+              setEscolhido(null);
           }}
         />
       )}

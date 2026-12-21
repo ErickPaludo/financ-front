@@ -682,7 +682,6 @@ const Movimentacoes: React.FC = () => {
               {podeEditar && (
                 <Button
                   variant="contained"
-                  startIcon={<Icon>add</Icon>}
                   onClick={() => setCadMovAberto(true)}
                   // menor que os botões de ícone ao lado (pedido do usuário)
                   sx={{
@@ -898,7 +897,6 @@ const Movimentacoes: React.FC = () => {
           >
             <Button
               variant="contained"
-              startIcon={<Icon>add</Icon>}
               onClick={() => setCadMovAberto(true)}
               sx={{ ...estiloBotaoPrincipal, height: 36, px: 2 }}
             >

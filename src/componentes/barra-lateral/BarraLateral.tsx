@@ -39,6 +39,7 @@ import PainelLateral from "../painel-lateral/PainelLateral";
 import { useUltimaConta } from "../../hooks/useUltimaConta";
 import { useCalculadora } from "../../hooks/useCalculadora";
 import { useAssistenteWall } from "../../hooks/useAssistenteWall";
+import IconeWall from "../assistente-wall/IconeWall";
 import { useExperimentais } from "../../hooks/useExperimentais";
 import type { ModoCor } from "../../tema";
 import { useCoresBarra } from "../../hooks/useCoresBarra";
@@ -254,7 +255,7 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
 
   const botao = (
     texto: string,
-    icone: string,
+    icone: React.ReactNode,
     onClick: () => void,
     opcoes: OpcoesItemBarra = {},
   ) => (
@@ -405,8 +406,8 @@ const BarraLateral: React.FC<PropBarraLateral> = ({
                 {/* chat do assistente no canto da tela; no celular a gaveta do menu fecha, senão cobriria o chat */}
                 {experimentais &&
                   botao(
-                    "Assistente Wall",
-                    "savings",
+                    "Ei Wall!",
+                    <IconeWall tamanho={18} />,
                     () => {
                       abrirWall(contaAberta);
                       setMobileAberto(false);

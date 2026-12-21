@@ -108,9 +108,10 @@ export function agruparPorCategoria(
 // a que já não tinha categoria continua ("Sem categoria").
 export function semCategoriasIgnoradas<
   T extends Pick<Movimentacao, "categorias">,
->(movimentacoes: T[], ignoradas: number[]): T[] {
+>(movimentacoes: T[], ignoradas: number[], inteiras: number[] = []): T[] {
   if (ignoradas.length === 0) return movimentacoes;
   return movimentacoes.flatMap((mov) => {
+    if (temInteira(mov, ignoradas, inteiras)) return [];
     const categorias = mov.categorias.filter(
       (c) => !ignoradas.includes(c.idCategoria),
     );
@@ -119,17 +120,30 @@ export function semCategoriasIgnoradas<
   });
 }
 
-// As que "Ignorar categorias" tira inteiras (ficaram sem nenhuma categoria)
+// As que "Ignorar categorias" tira inteiras (ficaram sem nenhuma categoria, ou têm uma ignorada "inteira")
 export function escondidasPor<T extends Pick<Movimentacao, "categorias">>(
   movimentacoes: T[],
   ignoradas: number[],
+  inteiras: number[] = [],
 ) {
   return movimentacoes.filter(
     (mov) =>
-      mov.categorias.length > 0 &&
-      mov.categorias.every((c) => ignoradas.includes(c.idCategoria)),
+      temInteira(mov, ignoradas, inteiras) ||
+      (mov.categorias.length > 0 &&
+        mov.categorias.every((c) => ignoradas.includes(c.idCategoria))),
   );
 }
+
+// `inteiras`: ignoradas marcadas para esconder a movimentação toda, mesmo com outras categorias
+// (opção por categoria, pedido do usuário); só vale enquanto a categoria está ignorada
+const temInteira = (
+  mov: Pick<Movimentacao, "categorias">,
+  ignoradas: number[],
+  inteiras: number[],
+) =>
+  mov.categorias.some(
+    (c) => inteiras.includes(c.idCategoria) && ignoradas.includes(c.idCategoria),
+  );
 
 // Linha de saldo do "Entradas e saídas": início e fim de cada ponto do eixo (o dia, ou o mês),
 // cortados no período do filtro. Os fins são FORMATO_DATA_HORA e comparam como texto.

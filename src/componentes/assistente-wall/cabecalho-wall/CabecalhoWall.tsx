@@ -1,5 +1,14 @@
 import React from "react";
-import { Avatar, Box, Icon, IconButton, Stack, Typography } from "@mui/material";
+import {
+  Avatar,
+  Box,
+  Icon,
+  IconButton,
+  Stack,
+  Typography,
+} from "@mui/material";
+
+import IconeWall from "../IconeWall";
 
 // Cabeçalho do chat. Minimizado, clicar nele reabre; os botões só aparecem conforme o estado:
 // nova conversa e maximizar (só computador) com o chat aberto.
@@ -37,7 +46,7 @@ const CabecalhoWall: React.FC<{
     }}
   >
     <Avatar sx={{ bgcolor: "background.paper", color: "primary.main" }}>
-      <Icon>savings</Icon>
+      <IconeWall tamanho={26} />
     </Avatar>
     <Box sx={{ flex: 1, minWidth: 0, pl: 0.5 }}>
       <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>

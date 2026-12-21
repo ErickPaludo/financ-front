@@ -661,11 +661,21 @@ const Dashboard: React.FC = () => {
   // atalhos na barra: toda categoria já ignorada fica lá até o X, mesmo desmarcada (pedido do usuário)
   const { ids: atalhosIgnoradas, salvarOrdem: salvarAtalhos } =
     useOrdemSalva<number>(`dashboardAtalhosIgnoradas:${contaAtual.idConta}`);
+  // ignoradas que escondem a movimentação toda, mesmo com outras categorias (opção por categoria,
+  // pedido do usuário); só valem enquanto a categoria está ignorada
+  const { ids: inteirasSalvas, salvarOrdem: salvarInteiras } =
+    useOrdemSalva<number>(`dashboardIgnoradasInteiras:${contaAtual.idConta}`);
   const ignorar = (ids: number[]) => {
     salvarIgnoradas(ids);
+    // deixar de ignorar tira também o "inteira": ao ignorar de novo, começa só ignorada
+    salvarInteiras(inteirasSalvas.filter((id) => ids.includes(id)));
     // inclui as ignoradas de agora: as salvas antes dos atalhos não estavam na lista e sumiam ao desmarcar
     salvarAtalhos([...new Set([...atalhosIgnoradas, ...ignoradas, ...ids])]);
   };
+  const inteiras = useMemo(
+    () => inteirasSalvas.filter((id) => ignoradas.includes(id)),
+    [inteirasSalvas, ignoradas],
+  );
   // com o filtro de tipo, só a pizza e a linha daquele tipo aparecem
   const mostraEntradas = tipo !== "saida";
   const mostraSaidas = tipo !== "entrada";
@@ -677,13 +687,18 @@ const Dashboard: React.FC = () => {
   // o que a API devolve (mesma rota da tabela da tela da conta), sem as categorias ignoradas
   const movimentacoes = useMemo(
     () =>
-      semCategoriasIgnoradas(dados?.conteudo.movimentacaos ?? [], ignoradas),
-    [dados, ignoradas],
+      semCategoriasIgnoradas(
+        dados?.conteudo.movimentacaos ?? [],
+        ignoradas,
+        inteiras,
+      ),
+    [dados, ignoradas, inteiras],
   );
   // as que "Ignorar categorias" tirou inteiras (regra do dashboard: ficaram sem nenhuma categoria)
   const escondidas = useMemo(
-    () => escondidasPor(dados?.conteudo.movimentacaos ?? [], ignoradas),
-    [dados, ignoradas],
+    () =>
+      escondidasPor(dados?.conteudo.movimentacaos ?? [], ignoradas, inteiras),
+    [dados, ignoradas, inteiras],
   );
   // saldo da conta ao fim de cada ponto: com períodos por mês faz uma requisição por mês,
   // por isso só com a opção ligada no card (pedido do usuário)
@@ -729,6 +744,7 @@ const Dashboard: React.FC = () => {
     filtros,
     linhaSaldo,
     ignoradas,
+    inteiras,
     agrupamento,
     recargas,
   );
@@ -943,6 +959,8 @@ const Dashboard: React.FC = () => {
         setIgnoradas={ignorar}
         atalhosIgnoradas={atalhosIgnoradas}
         setAtalhosIgnoradas={salvarAtalhos}
+        inteiras={inteiras}
+        setInteiras={salvarInteiras}
       />
       {comRecarregar && botaoRecarregar}
       <CenariosDashboard
@@ -950,9 +968,13 @@ const Dashboard: React.FC = () => {
         idConta={contaAtual.idConta}
         filtros={filtros}
         ignoradas={ignoradas}
+        inteiras={inteiras}
         aplicar={(cenario) => {
           alterarFiltros(filtrosDoCenario(cenario)); // uma escrita só na URL
           ignorar(cenario.ignoradas);
+          salvarInteiras(cenario.inteiras ?? []); // depois do ignorar, que também grava as inteiras
+          // atalhos só do cenário: os do cenário anterior saíam da barra só pelo X (relato do usuário)
+          salvarAtalhos(cenario.ignoradas);
         }}
       />
     </Stack>

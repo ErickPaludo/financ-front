@@ -8,6 +8,40 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "1.0.5",
+    data: "21/12/2026",
+    grupos: [
+      {
+        titulo: "Novidades",
+        icone: "auto_awesome",
+        itens: [
+          "Dashboard: botão \"Categorias\" ao lado das setas do período, para mostrar só, ocultar ou bloquear categorias num lugar só.",
+          "Dashboard: bloquear uma categoria esconde a transação inteira, mesmo que ela tenha outras categorias. Os chips das ocultas abrem um menu com Mostrar, Não mostrar e Bloquear.",
+          "Dashboard: os chips dos filtros ficam numa linha só; os que não cabem viram um chip \"+N\".",
+          "Cenários do Dashboard: guardam as categorias bloqueadas e ganham um botão para salvar as alterações no cenário escolhido.",
+          "Assistente Wall (experimental; ligue em Opções de usuário › Experimental › Funções experimentais): novo visual de jacaré, com \"Ei Wall!\" abaixo do botão.",
+          "Assistente Wall: aba Futuro (próximo mês, quando o saldo fica negativo, próximos 6 meses e ano que vem, contando o que ainda não foi pago), perguntas para escolher um mês ou um ano, \"Como foi o ano?\", aba Recentes com as últimas perguntas e pesquisa no painel de perguntas.",
+        ],
+      },
+      {
+        titulo: "Mudanças",
+        icone: "sync_alt",
+        itens: [
+          "Assistente Wall: balões mais escuros no modo escuro.",
+          "Trocar de cenário no Dashboard troca também os atalhos das categorias ocultas.",
+          "Botão Nova transação sem o ícone de \"+\".",
+        ],
+      },
+      {
+        titulo: "Correções",
+        icone: "build",
+        itens: [
+          "Assistente Wall: nas abas com muitas perguntas, os nomes das abas apareciam cortados.",
+        ],
+      },
+    ],
+  },
+  {
     versao: "1.0.4",
     data: "21/12/2026",
     grupos: [

@@ -33,6 +33,11 @@ import {
   type GrupoPerguntas,
   type Resposta,
 } from "./baseWall";
+import {
+  COMO_FOI_O_ANO,
+  COMO_FOI_UM_ANO,
+  COMO_FOI_UM_MES,
+} from "./futuroWall";
 
 // "Como foi o mês?" e "Quanto entrou no mês?": mês passado, este mês (pendentes incluídos) ou o
 // próximo (previsto: só as pendentes dele). Botões para ver os outros dois (pedido do usuário)
@@ -276,6 +281,7 @@ export const ENTRADAS: GrupoPerguntas = {
       texto: "Quanto entrou no mês?",
       responder: (ctx) => quantoEntrou(ctx, "atual"),
     },
+    COMO_FOI_UM_MES,
     {
       texto: "Vou fechar o mês no positivo?",
       // sobra do mês com as pendentes dele + saldo previsto no fim (todas as pendentes até lá)
@@ -403,6 +409,8 @@ export const ENTRADAS: GrupoPerguntas = {
         });
       },
     },
+    COMO_FOI_O_ANO,
+    COMO_FOI_UM_ANO,
     {
       texto: "Se eu guardar o que sobra, quanto terei em 1 ano?",
       responder: ({ conta, moeda }) => {

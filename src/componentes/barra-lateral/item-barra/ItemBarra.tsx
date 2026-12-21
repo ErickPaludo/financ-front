@@ -28,11 +28,12 @@ export type OpcoesItemBarra = {
 };
 
 // Item do menu da barra lateral. `compacta` (barra recolhida): ícone com o nome embaixo e tooltip.
+// Também usado fora da barra no modo compacto (atalho "Categorias" dos filtros; pedido do usuário).
 const ItemBarra: React.FC<
   OpcoesItemBarra & {
     texto: string;
-    icone: string;
-    onClick: () => void;
+    icone: React.ReactNode; // nome do Material Icon ou um elemento (ex.: IconeWall)
+    onClick: (e: React.MouseEvent<HTMLElement>) => void; // o evento serve de âncora (ex.: atalho de categorias)
     compacta: boolean;
   }
 > = ({
@@ -91,7 +92,11 @@ const ItemBarra: React.FC<
             color="error"
             invisible={!destaque && !contagem}
           >
-            <Icon sx={{ fontSize: subitem ? 18 : undefined }}>{icone}</Icon>
+            {typeof icone === "string" ? (
+              <Icon sx={{ fontSize: subitem ? 18 : undefined }}>{icone}</Icon>
+            ) : (
+              icone
+            )}
           </Badge>
         </ListItemIcon>
         {compacta ? (

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Box,
   Chip,
@@ -12,20 +12,44 @@ import {
   Typography,
 } from "@mui/material";
 
+import CampoBusca from "../../../props/campo-texto/CampoBusca";
 import { useArrastarRolagem } from "../../../hooks/useArrastarRolagem";
 import { GRUPOS, type Pergunta } from "../perguntasWall";
 import { ESTILO_FAIXA } from "../coresWall";
+import { combinaBusca } from "../respostasWall";
+import { lerRecentes } from "../recentesWall";
 
 // Painel que sobe por cima da conversa com todas as perguntas, um grupo por vez (chips rolando na
 // horizontal; pedido do usuário: antes eram abas). O grupo escolhido (`aba`) fica com o chat.
+// Pesquisar procura em todos os grupos de uma vez, com o nome do grupo em cada pergunta (pedido do usuário).
+// "Recentes" (primeiro chip, só com alguma usada) lista as últimas perguntas do usuário; pergunta
+// renomeada ou removida some dela. Lido ao montar: o painel monta a cada abertura.
 const PainelPerguntas: React.FC<{
-  aba: number;
-  setAba: (aba: number) => void;
+  idUsuario: string | undefined;
+  aba: string;
+  setAba: (aba: string) => void;
   pensando: boolean;
   aoEscolher: (pergunta: Pergunta) => void;
   aoFechar: () => void;
-}> = ({ aba, setAba, pensando, aoEscolher, aoFechar }) => {
+}> = ({ idUsuario, aba, setAba, pensando, aoEscolher, aoFechar }) => {
   const arrastarGrupos = useArrastarRolagem<HTMLDivElement>();
+  const [busca, setBusca] = useState("");
+  const [grupos] = useState(() => {
+    const todas = GRUPOS.flatMap((g) => g.perguntas);
+    const recentes = lerRecentes(idUsuario).flatMap(
+      (t) => todas.find((p) => p.texto === t) ?? [],
+    );
+    return recentes.length > 0
+      ? [{ titulo: "Recentes", perguntas: recentes }, ...GRUPOS]
+      : GRUPOS;
+  });
+  const atual = grupos.find((g) => g.titulo === aba) ?? grupos[0];
+  const buscando = busca.trim() !== "";
+  const perguntas = (buscando ? GRUPOS : [atual]).flatMap((g) =>
+    g.perguntas
+      .filter((p) => combinaBusca(p.texto, busca))
+      .map((p) => ({ ...p, grupo: g.titulo })),
+  );
   return (
     <Box sx={{ position: "absolute", inset: 0, zIndex: 1 }}>
       {/* fundo escurecido: clicar fecha */}
@@ -43,6 +67,8 @@ const PainelPerguntas: React.FC<{
           right: 0,
           bottom: 0,
           maxHeight: "85%",
+          // altura fixa ao pesquisar: senão o campo descia a cada letra, com menos resultados
+          height: buscando ? "85%" : undefined,
           display: "flex",
           flexDirection: "column",
           borderRadius: "14px 14px 0 0",
@@ -62,10 +88,25 @@ const PainelPerguntas: React.FC<{
           <Typography variant="subtitle1" sx={{ flex: 1, fontWeight: 600 }}>
             Perguntas
           </Typography>
-          <IconButton aria-label="Fechar perguntas" onClick={aoFechar} autoFocus>
+          <IconButton
+            aria-label="Fechar perguntas"
+            onClick={aoFechar}
+            autoFocus
+          >
             <Icon>expand_more</Icon>
           </IconButton>
         </Stack>
+
+        <Box sx={{ px: 2, pt: 1, flexShrink: 0 }}>
+          <CampoBusca
+            type="search"
+            size="small"
+            placeholder="Pesquisar pergunta"
+            rotuloAcessivel="Pesquisar pergunta"
+            valor={busca}
+            setValor={setBusca}
+          />
+        </Box>
 
         <Stack
           {...arrastarGrupos}
@@ -73,28 +114,46 @@ const PainelPerguntas: React.FC<{
           useFlexGap
           role="tablist"
           aria-label="Grupos de perguntas"
-          sx={[ESTILO_FAIXA, { px: 2, py: 1 }]}
+          // flexShrink 0: com a lista longa, a faixa encolhia e cortava os chips
+          sx={[
+            ESTILO_FAIXA,
+            { px: 2, py: 1, flexShrink: 0 },
+            buscando && { display: "none" },
+          ]}
         >
-          {GRUPOS.map((g, i) => (
+          {grupos.map((g) => (
             <Chip
               key={g.titulo}
               label={g.titulo}
+              icon={g.titulo === "Recentes" ? <Icon>history</Icon> : undefined}
               role="tab"
-              aria-selected={aba === i}
-              onClick={() => setAba(i)}
-              color={aba === i ? "primary" : "default"}
-              sx={[{ flexShrink: 0 }, aba !== i && { bgcolor: "action.selected" }]}
+              aria-selected={g === atual}
+              onClick={() => setAba(g.titulo)}
+              color={g === atual ? "primary" : "default"}
+              sx={[
+                { flexShrink: 0 },
+                g !== atual && { bgcolor: "action.selected" },
+              ]}
             />
           ))}
         </Stack>
 
         <List
           dense
-          role="tabpanel"
-          aria-label={GRUPOS[aba].titulo}
-          sx={{ overflowY: "auto", px: 1, pb: 1 }}
+          role={buscando ? undefined : "tabpanel"}
+          aria-label={buscando ? "Perguntas encontradas" : atual.titulo}
+          sx={{ overflowY: "auto", minHeight: 0, px: 1, pb: 1 }}
         >
-          {GRUPOS[aba].perguntas.map((p) => (
+          {perguntas.length === 0 && (
+            <Typography
+              variant="body2"
+              role="status"
+              sx={{ color: "text.secondary", px: 2, py: 1 }}
+            >
+              Nenhuma pergunta com "{busca.trim()}".
+            </Typography>
+          )}
+          {perguntas.map((p) => (
             <ListItemButton
               key={p.texto}
               disabled={pensando}
@@ -106,7 +165,10 @@ const PainelPerguntas: React.FC<{
                 borderColor: "divider",
               }}
             >
-              <ListItemText primary={p.texto} />
+              <ListItemText
+                primary={p.texto}
+                secondary={buscando ? p.grupo : undefined}
+              />
               <Icon sx={{ color: "text.secondary", fontSize: 18 }}>
                 chevron_right
               </Icon>
