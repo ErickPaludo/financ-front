@@ -13,7 +13,6 @@ import {
   sobraPorMes,
   totais,
   totalGuardado,
-  type Mov,
 } from "../respostasWall";
 import {
   ateOFim,
@@ -33,11 +32,7 @@ import {
   type GrupoPerguntas,
   type Resposta,
 } from "./baseWall";
-import {
-  COMO_FOI_O_ANO,
-  COMO_FOI_UM_ANO,
-  COMO_FOI_UM_MES,
-} from "./futuroWall";
+import { COMO_FOI_O_ANO, COMO_FOI_UM_ANO, COMO_FOI_UM_MES } from "./futuroWall";
 
 // "Como foi o mês?" e "Quanto entrou no mês?": mês passado, este mês (pendentes incluídos) ou o
 // próximo (previsto: só as pendentes dele). Botões para ver os outros dois (pedido do usuário)
@@ -198,24 +193,66 @@ const simularGuardado = (
 };
 
 // "guardar" = saída concluída (ex.: aplicação), escolhida pela categoria ou pelo título
-// `media`: divide o total pelos meses desde o primeiro lançamento, o mês atual incluído
+// "media": divide o total pelos meses desde o primeiro lançamento, o mês atual incluído
+// "vou" (pedido do usuário): as saídas pendentes até 12 meses à frente (atrasadas incluídas),
+// somadas ao que já foi guardado
 const quantoGuardei = async (
   { conta, moeda }: Contexto,
-  media = false,
+  modo: "guardei" | "media" | "vou" = "guardei",
 ): Promise<Resposta | null> => {
   const filtros: Filtros = {
     ...ateOFim(dayjs().endOf("day")),
     tipo: "saida",
     status: "concluido",
   };
-  const resposta = (
+  const limite = dayjs().add(12, "month").endOf("month");
+  const pendentes: Filtros = {
+    ...ateOFim(limite),
+    tipo: "saida",
+    status: "pendente",
+  };
+  const resposta = async (
     nome: string,
-    movs: Mov[],
-    ver: Filtros,
+    extra: Partial<Filtros>,
     titulo?: string,
-  ): Resposta => {
+  ): Promise<Resposta | null> => {
+    const ver = { ...filtros, ...extra };
+    const movs = await buscarMovimentacoes(conta.idConta, ver);
+    if (!movs) return null;
     const g = totalGuardado(movs, titulo);
-    if (g.quantidade && media && g.desde) {
+    if (modo === "vou") {
+      const verFuturo = { ...pendentes, ...extra };
+      const futuras = await buscarMovimentacoes(conta.idConta, verFuturo);
+      if (!futuras) return null;
+      const f = totalGuardado(futuras, titulo);
+      if (!f.quantidade)
+        return {
+          texto: `Não há nada pendente para guardar em ${nome} até ${limite.format("MM/YYYY")}.${g.quantidade ? ` Até hoje você guardou ${moeda(g.total)}.` : ""}`,
+        };
+      return {
+        texto: (
+          <>
+            Em {nome}, pelo que está pendente até {limite.format("MM/YYYY")}:
+            <Valores
+              linhas={[
+                { rotulo: "Já guardado", valor: moeda(g.total) },
+                {
+                  rotulo: `Vai guardar (${f.quantidade} ${f.quantidade === 1 ? "lançamento" : "lançamentos"})`,
+                  valor: moeda(f.total),
+                },
+                {
+                  rotulo: "Total",
+                  valor: moeda(emCentavos(g.total + f.total)),
+                  destaque: true,
+                },
+              ]}
+            />
+          </>
+        ),
+        ver: verFuturo,
+      };
+    }
+    if (g.quantidade && modo === "media" && g.desde) {
       const meses = dayjs().diff(g.desde.startOf("month"), "month") + 1;
       return {
         texto: `Desde ${g.desde.format("MM/YYYY")} você guarda, em média, ${moeda(emCentavos(g.total / meses))} por mês em ${nome}: ${moeda(g.total)} em ${meses === 1 ? "1 mês" : `${meses} meses`}.`,
@@ -238,12 +275,7 @@ const quantoGuardei = async (
           escolherCategoria(
             conta.idConta,
             "Qual categoria? Escolha abaixo ou digite o nome.",
-            (c) => {
-              const ver = { ...filtros, categorias: [c.idCategoria] };
-              return comMovimentacoes(conta.idConta, ver, (movs) =>
-                resposta(c.nome, movs, ver),
-              );
-            },
+            (c) => resposta(c.nome, { categorias: [c.idCategoria] }),
           ),
       },
       {
@@ -254,13 +286,10 @@ const quantoGuardei = async (
           digitar: {
             rotulo: "Nome do lançamento",
             responder: (nome) =>
-              comMovimentacoes(conta.idConta, filtros, (movs) =>
-                resposta(
-                  `lançamentos com "${nome}" no nome`,
-                  movs,
-                  { ...filtros, busca: nome },
-                  nome,
-                ),
+              resposta(
+                `lançamentos com "${nome}" no nome`,
+                { busca: nome },
+                nome,
               ),
           },
         }),
@@ -441,8 +470,12 @@ export const ENTRADAS: GrupoPerguntas = {
       responder: (ctx) => quantoGuardei(ctx),
     },
     {
+      texto: "Quanto vou guardar?",
+      responder: (ctx) => quantoGuardei(ctx, "vou"),
+    },
+    {
       texto: "Quanto eu guardo por mês, em média?",
-      responder: (ctx) => quantoGuardei(ctx, true),
+      responder: (ctx) => quantoGuardei(ctx, "media"),
     },
     {
       texto: "Quanto tempo meu saldo dura sem entradas?",

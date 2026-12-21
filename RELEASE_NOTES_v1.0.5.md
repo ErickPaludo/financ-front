@@ -30,6 +30,7 @@ O Wall continua sendo uma **função experimental**: para usar, ligue em Opçõe
 - **Novo visual:** o Wall agora é um jacaré. Ele aparece no botão ao lado do olho, com "Ei Wall!" escrito embaixo, no item **Ei Wall!** do menu lateral e no topo do chat.
 - **Aba Futuro:** perguntas sobre o que vem pela frente, contando o que ainda não foi pago (pendentes e agendadas): **Como vai ser o próximo mês?**, **Quando meu saldo fica negativo?**, **Como vão ser os próximos 6 meses?** e **Como vai ser o ano que vem?**. Cada resposta mostra o que entra, o que sai, quanto sobra e o saldo no fim.
 - **Escolher um mês ou um ano:** **Como foi ou como vai ser um mês?** e **Como foi ou como vai ser um ano?**, na aba Entradas e sobra. Escolha o ano e o mês: o que já passou mostra o que aconteceu; o que vem pela frente mostra a previsão.
+- **Quanto vou guardar?** Funciona como "Quanto eu já guardei?": escolha pela **categoria** ou digite o **nome** do lançamento. Mostra quanto você já guardou, quanto vai guardar com as saídas ainda pendentes nos próximos 12 meses e o total.
 - **Como foi o ano?** Mostra o que entrou, o que saiu e quanto sobrou neste ano até o mês atual, com a sobra de cada mês, o melhor e o pior mês.
 - **Aba Recentes:** a primeira aba do painel de perguntas mostra as últimas 8 perguntas que você fez. Ela aparece depois da primeira pergunta e fica guardada para o seu usuário.
 - **Pesquisar pergunta:** no topo do painel **Perguntas**, digite uma ou mais palavras (por exemplo, "gastei mês") para achar a pergunta em qualquer aba.

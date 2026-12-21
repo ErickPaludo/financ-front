@@ -20,7 +20,7 @@ export const NOVIDADES: Novidade[] = [
           "Dashboard: os chips dos filtros ficam numa linha só; os que não cabem viram um chip \"+N\".",
           "Cenários do Dashboard: guardam as categorias bloqueadas e ganham um botão para salvar as alterações no cenário escolhido.",
           "Assistente Wall (experimental; ligue em Opções de usuário › Experimental › Funções experimentais): novo visual de jacaré, com \"Ei Wall!\" abaixo do botão.",
-          "Assistente Wall: aba Futuro (próximo mês, quando o saldo fica negativo, próximos 6 meses e ano que vem, contando o que ainda não foi pago), perguntas para escolher um mês ou um ano, \"Como foi o ano?\", aba Recentes com as últimas perguntas e pesquisa no painel de perguntas.",
+          "Assistente Wall: aba Futuro (próximo mês, quando o saldo fica negativo, próximos 6 meses e ano que vem, contando o que ainda não foi pago), perguntas para escolher um mês ou um ano, \"Como foi o ano?\", \"Quanto vou guardar?\" (pela categoria ou pelo nome), aba Recentes com as últimas perguntas e pesquisa no painel de perguntas.",
         ],
       },
       {
