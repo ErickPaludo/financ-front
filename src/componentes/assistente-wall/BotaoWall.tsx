@@ -42,7 +42,7 @@ const BotaoWall: React.FC<{ conta?: ContaBancaria }> = ({ conta }) => {
     chatsWall.some((c) => c.conta.idConta === idConta)
       ? "Chat aberto"
       : chatsWall.length >= MAXIMO_CHATS
-        ? `Fecha o chat de ${chatsWall[0].conta.titulo}`
+        ? "Wall cansado: feche um chat antes"
         : undefined;
 
   // o Wall é experimental (pedido do usuário)

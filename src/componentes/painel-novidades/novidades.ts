@@ -15,7 +15,7 @@ export const NOVIDADES: Novidade[] = [
         titulo: "Novidades",
         icone: "auto_awesome",
         itens: [
-          "Assistente Wall (experimental; ligue em Opções de usuário › Experimental › Funções experimentais): agora também no Dashboard, com novo ícone de cofrinho, botão de maximizar (no computador) e de nova conversa.",
+          "Assistente Wall (experimental; ligue em Opções de usuário › Experimental › Funções experimentais): agora também no Dashboard, com novo ícone de cofrinho, botão de maximizar (no computador) e de nova conversa. Com dois chats abertos, feche um para abrir outro (o Wall avisa que está cansado).",
           "Assistente Wall: novas perguntas \"Como foi o mês?\", \"Quanto entrou no mês?\" e \"Quanto eu já guardei?\" (escolha pela categoria ou digite o nome que você usa no lançamento).",
           "Assistente Wall: atalhos para as perguntas mais usadas e painel de perguntas com uma aba por assunto.",
           "Assistente Wall: quando ele pergunta a categoria, dá para digitar o nome; enquanto você digita, ficam só as parecidas, e ele avisa quando nenhuma combina.",

@@ -19,6 +19,7 @@ O Wall continua sendo uma **função experimental**: para usar, ligue em Opçõe
 - **No Dashboard:** o botão do Wall, ao lado do olho, agora também aparece no topo do Dashboard e abre o chat daquela conta.
 - **Novo ícone:** o botão do Wall agora é um cofrinho.
 - **Maximizar:** no computador, o botão de maximizar, no topo do chat, deixa o chat do tamanho da janela. Clique de novo para voltar ao tamanho normal.
+- **Até dois chats:** com dois chats abertos, tentar abrir um terceiro não fecha mais o mais antigo. Aparece o aviso "O Wall está cansado! Ele ainda precisa encerrar duas conversas", e é só fechar um dos chats para abrir outro.
 - **Nova conversa:** o botão de recomeçar, no topo do chat, apaga a conversa e começa outra.
 - **Atalhos:** acima do botão **Perguntas** ficam atalhos para as perguntas mais usadas (Como foi o mês?, Gastando mais que o normal?, Quanto posso gastar por dia?, Vence em 7 dias e Top 5 do mês). Para ver todos, arraste a faixa para o lado, com o dedo ou com o mouse.
 - **Perguntas por assunto:** o botão **Perguntas** abre um painel com abas, uma para cada assunto (Gastos, Entradas e sobra, Pendentes, Conferência e Contas). Para fechar, use a seta ou clique fora do painel.
