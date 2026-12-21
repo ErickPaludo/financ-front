@@ -26,7 +26,7 @@ const ESTREITA = `@media ${CONSULTA_ESTREITA}`;
 type PropLinhasSeparadas<T> = {
   linhas: T[];
   colunas: ColunaTabela<T>[]; // só as visíveis, na ordem escolhida
-  onClicarLinha?: (linha: T) => void;
+  onClicarLinha?: (linha: T, elemento: HTMLElement) => void;
   acoesLinha?: (linha: T) => ReactNode;
   chaveLinha: (linha: T, indice: number) => Key;
   mensagemVazia: string;
@@ -202,7 +202,11 @@ function LinhasSeparadas<T extends object>({
                   component="div"
                   className="linha-separada"
                   disabled={!onClicarLinha}
-                  onClick={onClicarLinha && (() => onClicarLinha(linha))}
+                  onClick={
+                    onClicarLinha &&
+                    ((e: React.MouseEvent<HTMLElement>) =>
+                      onClicarLinha(linha, e.currentTarget))
+                  }
                   sx={{
                     flexShrink: 0,
                     // caixa de seleção à esquerda, centralizada na altura do card; as colunas ao lado

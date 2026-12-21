@@ -37,6 +37,7 @@ O Wall continua sendo uma **função experimental**: para usar, ligue em Opçõe
 
 ## 2. Mudanças
 
+- **Tela de transações:** clicar numa transação da tabela abre o mesmo menu dos três pontos (Concluir, Alterar, Copiar, Deletar). Vale para quem pode editar a conta.
 - **Menu lateral recolhido:** o nome de cada opção aparece abaixo do ícone, em letra pequena. Nome que não couber é cortado; passe o mouse para ver o nome inteiro. O menu recolhido ficou um pouco mais largo para caber os nomes.
 
 ---

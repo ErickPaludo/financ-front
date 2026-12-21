@@ -70,7 +70,7 @@ type PropTabelaDados<T> = {
   titulo?: string;
   linhas: T[];
   colunas: ColunaTabela<T>[];
-  onClicarLinha?: (linha: T) => void;
+  onClicarLinha?: (linha: T, elemento: HTMLElement) => void;
   chaveLinha?: (linha: T, indice: number) => Key;
   // com id, ordem/visibilidade/ordenação das colunas podem ser salvas no localStorage
   idPreferencias?: string;
@@ -506,7 +506,11 @@ function TabelaDados<T extends object>({
                   <TableRow
                     key={chaveLinha(linha, indice)}
                     hover={Boolean(onClicarLinha)}
-                    onClick={onClicarLinha && (() => onClicarLinha(linha))}
+                    onClick={
+                      onClicarLinha &&
+                      ((e: React.MouseEvent<HTMLElement>) =>
+                        onClicarLinha(linha, e.currentTarget))
+                    }
                     sx={{
                       cursor: onClicarLinha ? "pointer" : undefined,
                       "&.MuiTableRow-hover:hover": {

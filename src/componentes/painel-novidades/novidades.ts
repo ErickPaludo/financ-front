@@ -27,6 +27,7 @@ export const NOVIDADES: Novidade[] = [
         icone: "sync_alt",
         itens: [
           "Menu lateral recolhido: o nome de cada opção aparece abaixo do ícone.",
+          "Tela de transações: clicar numa transação abre o menu de ações (o mesmo dos três pontos).",
           "Assistente Wall: perguntas e opções em branco no modo escuro e em preto no claro, mais fáceis de ler.",
         ],
       },

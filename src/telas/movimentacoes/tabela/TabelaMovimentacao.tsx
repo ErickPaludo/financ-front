@@ -341,6 +341,12 @@ const TabelaMovimentacao: React.FC<PropTabelaMovimentacao> = ({
               )
             : undefined
         }
+        // clicar na linha abre o mesmo menu dos 3 pontos, ancorado na linha (pedido do usuário)
+        onClicarLinha={
+          podeEditar
+            ? (mov, elemento) => setMenuLinha({ ancora: elemento, mov })
+            : undefined
+        }
         mensagemVazia="Nenhuma movimentação no período."
         barra={filtros}
         acoes={
